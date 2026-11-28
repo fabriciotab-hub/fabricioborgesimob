@@ -1113,7 +1113,8 @@
    "suites": 3,
    "vagas": null,
    "documento": "cessao",
-   "descricao": "Casa em estilo contemporâneo, em condomínio fechado na entrada da Arniqueira, ao lado da Smart Fit. A sala tem pé direito duplo e se integra à cozinha americana planejada. São três quartos, todos suítes, e a principal tem closet. Na área externa ficam a churrasqueira e a piscina, além da área de serviço. A casa já vem com marcenaria completa. Lote de 265 m² com IPTU desmembrado. O proprietário estuda proposta e analisa permuta.",
+   "financiamento": false,
+   "descricao": "Casa em estilo contemporâneo, em condomínio fechado na entrada da Arniqueira, ao lado da Smart Fit. A sala tem pé direito duplo e se integra à cozinha americana planejada. São três quartos, todos suítes, e a principal tem closet. Na área externa ficam a churrasqueira e a piscina, além da área de serviço. A casa já vem com marcenaria completa. Lote de 265 m² com IPTU desmembrado. Não aceita financiamento. O proprietário estuda permuta e analisa proposta.",
    "itens": [
     "Pé direito duplo",
     "3 suítes",
@@ -1124,6 +1125,7 @@
     "Marcenaria completa",
     "IPTU desmembrado",
     "Condomínio fechado",
+    "Não aceita financiamento",
     "Estuda proposta",
     "Analisa permuta"
    ],
@@ -1147,7 +1149,8 @@
     "fotos/AR-0101/17.jpg",
     "fotos/AR-0101/18.jpg"
    ],
-   "capa_foco": "50% 100%"
+   "capa_foco": "50% 100%",
+   "video": "https://www.youtube.com/shorts/b7SIJKJnMs4"
   }
  ]
 }
