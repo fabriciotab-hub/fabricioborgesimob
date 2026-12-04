@@ -856,8 +856,17 @@ def hero_destaque(imoveis, cfg, r=""):
 def pagina_inicial(imoveis, tem_exemplo, deps=(), hero=None):
     r = ""
     df = [i for i in imoveis if uf(REGIOES[i["regiao"]]) not in PAISES and not i.get("vendido")]
+    # Vitrine: os 6 anúncios mais recentes do DF (o topo do imoveis.json é o mais novo), então ela gira a cada anúncio novo.
     destaques = [i for i in df if i.get("destaque")][:6] or df[:6]
     cards = "\n".join(card(i, r, n < 3) for n, i in enumerate(destaques))
+    vendidos = [i for i in imoveis if i.get("vendido")][:6]
+    secao_vendidos = (f"""<section class="secao vendidos" style="padding-top:0">
+<div class="wrap">
+<div class="secao-cabeca"><h2>Vendidos recentemente</h2><a href="imoveis.html" style="font-weight:700">Ver imóveis à venda</a></div>
+<p class="sub-vendidos">Imóveis que já negociei na região. Procura algo parecido? Me chame que eu aviso quando entrar um com esse perfil.</p>
+<div class="grade grade-home">{"".join(card(i, r) for i in vendidos)}</div>
+</div>
+</section>""" if vendidos else "")
     reg_cards = "\n".join(
         f'<a class="regiao-card" href="regioes/{s}.html"><strong>{E(v.get("card", v["nome"]))}</strong><span>{E(v["curto"])}</span><em>{v.get("cta", "Ver imóveis")}</em></a>'
         for s, v in REGIOES.items() if uf(v) == "DF"
@@ -887,6 +896,7 @@ def pagina_inicial(imoveis, tem_exemplo, deps=(), hero=None):
 <div class="grade grade-home">{cards}</div>
 </div>
 </section>
+{secao_vendidos}
 <section class="secao" id="regioes" style="padding-top:0">
 <div class="wrap">
 <div class="secao-cabeca"><h2>Onde eu atuo</h2></div>
