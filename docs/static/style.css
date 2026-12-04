@@ -371,3 +371,75 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .dossie-box .btn { align-self: flex-start; background: var(--areia); color: var(--azul); display: inline-flex; align-items: center; gap: 8px; }
 .dossie-box .btn:hover { background: var(--areia-clara); color: var(--azul); }
 .link-dossie { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; font-size: 15px; padding: 6px 0; }
+
+/* ===== Avaliação dez/2026 ===== */
+/* 1. Topo da inicial com foto real de imóvel */
+.hero-grade { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 40px; align-items: center; }
+.hero:not(.hero-com-foto) .hero-grade { grid-template-columns: 1fr; }
+.hero-botoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+.hero-botoes .btn { min-width: 168px; }
+.hero-destaque { position: relative; display: block; aspect-ratio: 4 / 5; max-height: 520px; width: 100%; justify-self: end; border-radius: 8px; overflow: hidden; background: var(--azul-escuro); box-shadow: 0 24px 60px rgba(0,0,0,.35); color: #fff; text-decoration: none; }
+.hero-destaque img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+.hero-destaque:hover img { transform: scale(1.03); }
+.hero-destaque::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(to bottom, rgba(18,18,18,0), rgba(18,18,18,.82)); }
+.hero-legenda { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 20px 22px; display: flex; flex-direction: column; gap: 2px; }
+.hero-legenda small { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--areia); }
+.hero-legenda strong { font-size: 18px; font-weight: 600; line-height: 1.3; }
+.hero-legenda span { font-size: 15px; color: #E9E6E0; }
+.hero-destaque:hover { color: #fff; }
+@media (max-width: 900px) {
+  .hero-grade { grid-template-columns: 1fr; gap: 20px; }
+  .hero-destaque { order: -1; aspect-ratio: auto; height: 230px; max-height: none; justify-self: stretch; }
+  .hero-legenda { padding: 14px 16px; }
+  .hero-legenda strong { font-size: 16px; }
+  .hero-legenda span { font-size: 14px; }
+}
+@media (max-width: 720px) {
+  .hero-com-foto .wrap { padding-top: 16px; }
+  .hero-botoes .btn { flex: 1 1 0; min-width: 0; padding: 0 12px; }
+}
+.whats-flutuante { transition: opacity .2s, transform .2s; }
+.hero-visivel .whats-flutuante { opacity: 0; transform: scale(.8); pointer-events: none; }
+/* 4. Cards no mesmo padrão */
+.card-local { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-specs { display: flex; flex-wrap: wrap; gap: 6px; }
+.card-specs > span { white-space: nowrap; background: var(--fundo-2); color: var(--texto-2); border-radius: 6px; padding: 3px 9px; font-size: 14px; }
+/* 5. Busca por código, preço mínimo/máximo, vagas e documento */
+.busca-codigo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; font-size: 14px; font-weight: 600; }
+.busca-codigo input { height: 52px; border: 1px solid var(--azul); border-radius: 10px; padding: 0 16px; font: inherit; font-size: 17px; letter-spacing: .04em; text-transform: uppercase; width: 100%; max-width: 420px; }
+.busca-codigo input::placeholder { text-transform: none; letter-spacing: 0; color: var(--texto-3); }
+.pilulas-preco { margin-bottom: 10px; }
+.linha-preco { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.linha-preco .campo { font-weight: 500; font-size: 13px; }
+.linha-preco select { padding: 0 8px; font-size: 15px; }
+.limpar-filtros { background: none; border: 0; padding: 6px 0; font: inherit; font-size: 15px; font-weight: 600; color: var(--azul); text-decoration: underline; cursor: pointer; align-self: flex-start; }
+@media (min-width: 721px) { .filtros { max-height: calc(100vh - 116px); overflow-y: auto; } }
+.busca-layout > .busca-codigo { flex: 1 1 100%; margin-bottom: -8px; }
+.filtros-caixa { flex: 1 1 260px; max-width: 320px; position: sticky; top: 96px; }
+.filtros-caixa .filtros { position: static; max-width: none; }
+.filtros-caixa > summary { display: none; }
+@media (max-width: 720px) {
+  .busca-layout { gap: 20px; }
+  .filtros-caixa { position: static; max-width: none; flex-basis: 100%; }
+  .filtros-caixa > summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 16px; border: 1px solid var(--borda-forte); border-radius: 10px; font-weight: 600; cursor: pointer; list-style: none; }
+  .filtros-caixa > summary::-webkit-details-marker { display: none; }
+  .filtros-caixa > summary::after { content: "+"; font-size: 22px; color: var(--azul); }
+  .filtros-caixa[open] > summary { margin-bottom: 12px; }
+  .filtros-caixa[open] > summary::after { content: "−"; }
+  .busca-codigo input { max-width: none; }
+}
+/* 6-7. Formulário de venda e contato */
+.campo small { font-weight: 400; color: var(--texto-3); }
+.aviso-gratis { background: var(--areia-clara); border-radius: 8px; padding: 12px 14px; font-size: 15px; line-height: 1.5; color: #33334A; }
+.confirmacao { display: flex; flex-direction: column; gap: 12px; border-left: 3px solid #1F7A4D; }
+.confirmacao[hidden] { display: none; }
+.confirmacao strong { font-size: 20px; color: var(--azul); }
+.confirmacao .btn { align-self: flex-start; }
+.contato-sobre a { color: var(--areia); font-weight: 600; }
+/* 8. Vendidos recentemente */
+.sub-vendidos { color: var(--texto-2); margin: -8px 0 20px; max-width: 760px; }
+.card[data-vendido] .card-foto img { filter: grayscale(.35); }
+.link-curto { font-size: 14px; color: var(--texto-3); word-break: break-all; }
+.link-curto a { font-weight: 600; }
+.aviso-erro { background: #FBEAEA; border-left: 3px solid #A33; border-radius: 6px; padding: 10px 14px; font-size: 15px; line-height: 1.5; }
+.aviso-erro a { font-weight: 700; }

@@ -9,8 +9,14 @@ import json
 import shutil
 from datetime import date
 from pathlib import Path
+import hashlib
 import re
 from urllib.parse import quote
+
+try:  # Pillow gera as versões leves das fotos; sem ele, o site usa as fotos originais.
+    from PIL import Image, ImageOps
+except ImportError:
+    Image = None
 
 RAIZ = Path(__file__).parent
 SAIDA = RAIZ / "docs"
@@ -26,6 +32,11 @@ YOUTUBE = "https://www.youtube.com/@FabricioBorgesCorretorIm-sb5mb"
 TIKTOK = "https://www.tiktok.com/@fabricioborgescorretor"
 LINKEDIN = "https://www.linkedin.com/in/fabricio-teixeira-43273960"
 MARCA_SUB = "Negócios Imobiliários"
+# E-mail de contato no domínio do site, ex.: "contato@fabricioborgesimob.com.br". Vazio esconde o e-mail no rodapé e no Sobre.
+EMAIL_CONTATO = "fabriciotab@gmail.com"
+# Endereço que recebe o formulário de venda e manda para o e-mail, ex.: "https://formsubmit.co/ajax/contato@fabricioborgesimob.com.br".
+# Vazio: o formulário abre o WhatsApp com os dados preenchidos (telefone e e-mail inclusos).
+FORM_ENVIO = "https://formsubmit.co/ajax/fabriciotab@gmail.com"
 # Google Ads: ID da conta, ex.: "AW-123456789". Vazio desliga a tag do Google no site.
 GOOGLE_ADS_ID = "AW-18537426832"
 # Rótulo da conversão "Clique no WhatsApp", ex.: "AbCdEfGhIjK" (vem junto do ID no Google Ads).
@@ -359,6 +370,34 @@ ICONE_FOTO = '<svg aria-hidden="true" width="44" height="44" viewBox="0 0 24 24"
 ICONE_PESSOA = '<svg aria-hidden="true" width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'
 
 
+def reduzida(caminho, largura):
+    """Versão leve de uma foto, do tamanho em que ela aparece no site.
+
+    Fica em fotos/CODIGO/_mini/NOME-LARGURA-HASH.jpg e vai para o repositório, então o site continua
+    funcionando mesmo onde o Pillow não estiver instalado. O hash muda quando a foto original muda.
+    """
+    src = RAIZ / caminho
+    if not src.exists():
+        return caminho
+    p = Path(caminho)
+    h = hashlib.md5(src.read_bytes()).hexdigest()[:8]
+    rel = p.parent / "_mini" / f"{p.stem}-{largura}-{h}.jpg"
+    dest = RAIZ / rel
+    if dest.exists():
+        return rel.as_posix()
+    if Image is None:
+        return caminho
+    dest.parent.mkdir(exist_ok=True)
+    for velho in dest.parent.glob(f"{p.stem}-{largura}-*.jpg"):
+        velho.unlink()
+    with Image.open(src) as im:
+        im = ImageOps.exif_transpose(im).convert("RGB")
+        if im.width > largura:
+            im = im.resize((largura, round(im.height * largura / im.width)), Image.LANCZOS)
+        im.save(dest, "JPEG", quality=80, optimize=True, progressive=True)
+    return rel.as_posix()
+
+
 def m2(v):
     return f"{v:g}".replace(".", ",")
 
@@ -380,32 +419,83 @@ def specs_curtas(i):
     return " · ".join(partes)
 
 
+def quartos_txt(i):
+    """'3 suítes', '3 quartos (1 suíte)' ou o texto livre de 'quartos_texto'."""
+    if i.get("quartos_texto"):
+        return i["quartos_texto"]
+    q, su = i.get("quartos"), i.get("suites")
+    if not q:
+        return ""
+    if su and su == q:
+        return f"{su} suíte{'s' if su > 1 else ''}"
+    txt = f"{q} quarto{'s' if q > 1 else ''}"
+    return txt + (f" ({su} suíte{'s' if su > 1 else ''})" if su else "")
+
+
+def specs_card(i):
+    """Padrão do card: área construída, lote, quartos/suítes e vagas, sempre na mesma ordem.
+
+    Lote sem construção aparece como "Lote · 800 m²". Imóvel sem área informada não mostra campo vazio.
+    """
+    partes = []
+    if i["tipo"] in ("Lote", "Área residencial", "Área comercial") and not i.get("area"):
+        if i.get("lote"):
+            partes.append(("lote", f"Lote · {m2(i['lote'])} m²"))
+    else:
+        if i.get("area"):
+            rot = "" if i["tipo"] in ("Comércio", "Apartamento") else " construídos"
+            partes.append(("area", f"{m2(i['area'])} m²{rot}"))
+        if i.get("lote"):
+            partes.append(("lote", f"lote {m2(i['lote'])} m²"))
+    if not partes and i.get("specs"):  # ex.: terreno ou lançamento em Portugal, com áreas próprias
+        partes.append(("area", f"{i['specs'][0][0]} {i['specs'][0][1]}"))
+    if quartos_txt(i):
+        partes.append(("quartos", quartos_txt(i)))
+    if i.get("vagas"):
+        partes.append(("vagas", f"{i['vagas']} vaga{'s' if i['vagas'] > 1 else ''}"))
+    return partes
+
+
 def foco(i):
     return f' style="object-position:{E(i["capa_foco"])}"' if i.get("capa_foco") else ""
 
 
-def foto_capa(i, r):
+def cor_media(caminho):
+    """Cor média da foto, usada como fundo do card enquanto a imagem carrega (no lugar do cinza)."""
+    if Image is None or not (RAIZ / caminho).exists():
+        return ""
+    with Image.open(RAIZ / caminho) as im:
+        r_, g_, b_ = im.convert("RGB").resize((1, 1), Image.BOX).getpixel((0, 0))
+    return f"#{r_:02x}{g_:02x}{b_:02x}"
+
+
+def foto_capa(i, r, prioridade=False):
+    """Foto do card em versão leve (720 px). As primeiras da vitrine carregam na hora, as demais sob demanda."""
     if i.get("fotos"):
-        return f'<img src="{r}{E(i["fotos"][0])}" alt="{E(i["titulo"])}" loading="lazy"{foco(i)}>'
+        src = reduzida(i["fotos"][0], 720)
+        carga = 'loading="eager" fetchpriority="high"' if prioridade else 'loading="lazy"'
+        return f'<img src="{r}{E(src)}" alt="{E(i["titulo"])}" {carga} decoding="async"{foco(i)}>'
     return ICONE_FOTO
 
 
-def card(i, r):
+def card(i, r, prioridade=False):
     d = doc_de(i)
+    fundo = cor_media(reduzida(i["fotos"][0], 720)) if i.get("fotos") else ""
     reg = REGIOES[i["regiao"]]["nome"]
     attrs = (
         f'data-tipo="{E(i["tipo"])}" data-regiao="{i["regiao"]}" data-preco="{i["preco"] or 0}" '
         f'data-quartos="{i.get("quartos") or 0}" data-doc="{i["documento"]}" '
-        f'data-area="{i.get("area") or i.get("lote") or 0}" data-ordem="{i["_ordem"]}"'
+        f'data-area="{i.get("area") or i.get("lote") or 0}" data-ordem="{i["_ordem"]}" '
+        f'data-codigo="{i["codigo"]}" data-vagas="{i.get("vagas") or 0}" data-moeda="{i.get("moeda", "BRL")}"'
         + (' data-vendido="1"' if i.get("vendido") else "")
     )
     return f"""<a class="card" href="{r}imoveis/{i['codigo']}.html" {attrs}>
-<div class="card-foto">{foto_capa(i, r)}<span class="selo selo-{i['documento']}">{d['rotulo']}</span>{'<span class="selo selo-vendido">Vendido</span>' if i.get("vendido") else ''}{'<span class="selo selo-video">' + ICONE_YT + ' Vídeo</span>' if tem_video(i) else ''}</div>{'<span class="tarja-dossie">' + ICONE_DOSSIE + ' Dossiê de investimento disponível</span>' if tem_dossie(i) else ''}
+<div class="card-foto"{f' style="background:{fundo}"' if fundo else ""}>{foto_capa(i, r, prioridade)}<span class="selo selo-{i['documento']}">{d['rotulo']}</span>{'<span class="selo selo-vendido">Vendido</span>' if i.get("vendido") else ''}{'<span class="selo selo-video">' + ICONE_YT + ' Vídeo</span>' if tem_video(i) else ''}</div>{'<span class="tarja-dossie">' + ICONE_DOSSIE + ' Dossiê de investimento disponível</span>' if tem_dossie(i) else ''}
 <div class="card-corpo">
 <span class="preco">{"Vendido" if i.get("vendido") else preco(i)}</span>
 <span class="card-titulo">{E(i['titulo'])}</span>
-<span class="card-local">{E(reg)} · {E(i['tipo'])}</span>
-<span class="card-specs">{specs_curtas(i)}</span>
+<span class="card-local">{E(i.get("endereco") or reg)}</span>
+<span class="card-specs">{"".join(f'<span class="spec-{k}">{E(t)}</span>' for k, t in specs_card(i)) or E(i["tipo"])}</span>
 <span class="codigo">Código {i['codigo']}</span>
 </div>
 </a>"""
@@ -523,7 +613,7 @@ def layout(r, titulo, descricao, corpo, ativo="", caminho="", tem_exemplo=False,
 <footer class="rodape">
 <div class="wrap">
 <div class="rodape-marca">{monograma(56, classe="rodape-mono")}<div><strong>{MARCA}</strong><br>{MARCA_SUB}<br>Corretor de imóveis · {CRECI}<br>Brasília, DF</div></div>
-<div><strong>Contato</strong><ul><li><a href="{wa()}">WhatsApp {WHATS_TXT}</a></li><li><a href="https://instagram.com/{INSTAGRAM}" rel="noopener">{ICONE_INSTA} @{INSTAGRAM}</a></li>{yt_rodape}</ul></div>
+<div><strong>Contato</strong><ul><li><a href="{wa()}">WhatsApp {WHATS_TXT}</a></li>{f'<li><a href="mailto:{EMAIL_CONTATO}">{EMAIL_CONTATO}</a></li>' if EMAIL_CONTATO else ""}<li><a href="https://instagram.com/{INSTAGRAM}" rel="noopener">{ICONE_INSTA} @{INSTAGRAM}</a></li>{yt_rodape}</ul></div>
 <div><ul>{regioes_rodape}</ul></div>
 <div><ul>{guias_rodape}<li><a href="{r}investidores.html">Lançamentos para investidores</a></li><li><a href="{r}anuncie.html">Anuncie seu imóvel</a></li><li><a href="{r}privacidade.html">Política de privacidade</a></li></ul></div>
 </div>
@@ -547,7 +637,7 @@ def form_busca(r, regiao_sel=""):
 <label class="campo">Região<select name="regiao"><option value="">Todas as regiões</option>{opts_reg}</select></label>
 <label class="campo">Preço até<select name="ate"><option value="">Qualquer valor</option><option value="500000">R$ 500 mil</option><option value="800000">R$ 800 mil</option><option value="1200000">R$ 1,2 milhão</option><option value="2000000">R$ 2 milhões</option></select></label>
 <label class="campo">Quartos<select name="quartos"><option value="">Qualquer</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></label>
-<label class="check"><input type="checkbox" name="esc" value="1"> Só escriturados</label>
+<label class="check"><input type="checkbox" name="doc" value="escriturado"> Só escriturados</label>
 <button class="btn btn-areia" type="submit">Buscar imóveis</button>
 </form>"""
 
@@ -577,6 +667,7 @@ def secao_sobre(r, completa=False):
         foto = f'<div class="foto-retrato"><img src="{r}static/img/fabricio-retrato.jpg" alt="{MARCA}, corretor de imóveis" width="360" height="540"></div>'
         extra = """<p>Trabalho só com venda. Isso me deixa focado em uma coisa: ajudar quem quer comprar a encontrar o imóvel certo, com a documentação entendida, e ajudar quem quer vender a chegar no preço justo com segurança.</p>
 <p>Antes de cada visita eu explico a situação do documento, os custos de transferência e as opções de pagamento, para você decidir com calma.</p>"""
+        extra += f'<p class="contato-sobre">WhatsApp e telefone: <a href="{wa()}">{WHATS_TXT}</a>' + (f'<br>E-mail: <a href="mailto:{EMAIL_CONTATO}">{EMAIL_CONTATO}</a>' if EMAIL_CONTATO else "") + "</p>"
     return f"""<section class="sobre" id="sobre">
 <div class="wrap">
 {foto}
@@ -653,7 +744,7 @@ def secao_vender(r):
 <p>Avaliação gratuita, documentação conferida antes de anunciar e divulgação para quem já está procurando na sua região.</p>
 <div class="fin-botoes">
 <a class="btn btn-azul" data-origem="home-vender" href="{wa('Olá Fabrício, quero vender meu imóvel e gostaria de uma avaliação.')}">{ICONE_WHATS.format(s=18)} Quero uma avaliação</a>
-<a class="btn btn-contorno" href="{r}anuncie.html">Como funciona</a>
+<a class="btn btn-contorno" href="{r}anuncie.html#formulario">Preencher o formulário</a>
 </div>
 </div>
 <ol class="passos">{passos}</ol>
@@ -736,22 +827,65 @@ def secao_guias(r):
 </section>"""
 
 
-def pagina_inicial(imoveis, tem_exemplo, deps=()):
+def hero_destaque(imoveis, cfg, r=""):
+    """Foto real de um imóvel no topo da inicial.
+
+    "hero" no imoveis.json escolhe o imóvel e a foto: {"codigo": "VP-0104", "foto": "fotos/VP-0104/14.jpg", "foco": "50% 60%"}.
+    Sem "hero" (ou se o imóvel foi vendido), usa o anúncio mais recente do DF e a primeira foto depois da capa.
+    """
+    cfg = cfg or {}
+    ativos = [i for i in imoveis if uf(REGIOES[i["regiao"]]) not in PAISES and not i.get("vendido") and i.get("fotos")]
+    i = next((x for x in ativos if x["codigo"] == cfg.get("codigo")), None)
+    foto = cfg.get("foto") if i else None
+    if not i:
+        if not ativos:
+            return ""
+        i = ativos[0]
+    if not foto or not (RAIZ / foto).exists():
+        sem_capa = [f for f in i["fotos"] if not f.endswith("/capa.jpg")]
+        foto = (sem_capa or i["fotos"])[0]
+    src = reduzida(foto, 900)
+    reg = REGIOES[i["regiao"]]
+    foco_css = f' style="object-position:{E(cfg["foco"])}"' if i["codigo"] == cfg.get("codigo") and cfg.get("foco") else ""
+    return (f'<a class="hero-destaque" href="{r}imoveis/{i["codigo"]}.html">'
+            f'<img src="{r}{E(src)}" alt="{E(i["titulo"])}, {E(reg["nome"])}" fetchpriority="high" decoding="async"{foco_css}>'
+            f'<span class="hero-legenda"><small>Em destaque · Código {i["codigo"]}</small>'
+            f'<strong>{E(i["titulo"])}</strong><span>{E(reg.get("card", reg["nome"]))} · {preco(i)}</span></span></a>'), src
+
+
+def pagina_inicial(imoveis, tem_exemplo, deps=(), hero=None):
     r = ""
     df = [i for i in imoveis if uf(REGIOES[i["regiao"]]) not in PAISES and not i.get("vendido")]
+    # Vitrine: os 6 anúncios mais recentes do DF (o topo do imoveis.json é o mais novo), então ela gira a cada anúncio novo.
     destaques = [i for i in df if i.get("destaque")][:6] or df[:6]
-    cards = "\n".join(card(i, r) for i in destaques)
+    cards = "\n".join(card(i, r, n < 3) for n, i in enumerate(destaques))
+    vendidos = [i for i in imoveis if i.get("vendido")][:6]
+    secao_vendidos = (f"""<section class="secao vendidos" style="padding-top:0">
+<div class="wrap">
+<div class="secao-cabeca"><h2>Vendidos recentemente</h2><a href="imoveis.html" style="font-weight:700">Ver imóveis à venda</a></div>
+<p class="sub-vendidos">Imóveis que já negociei na região. Procura algo parecido? Me chame que eu aviso quando entrar um com esse perfil.</p>
+<div class="grade grade-home">{"".join(card(i, r) for i in vendidos)}</div>
+</div>
+</section>""" if vendidos else "")
     reg_cards = "\n".join(
         f'<a class="regiao-card" href="regioes/{s}.html"><strong>{E(v.get("card", v["nome"]))}</strong><span>{E(v["curto"])}</span><em>{v.get("cta", "Ver imóveis")}</em></a>'
         for s, v in REGIOES.items() if uf(v) == "DF"
     )
-    corpo = f"""<section class="hero">
+    destaque_html, destaque_src = hero_destaque(imoveis, hero) or ("", "")
+    corpo = f"""<section class="hero{' hero-com-foto' if destaque_html else ''}">
 {monograma(520, classe="hero-mono")}
 <div class="wrap">
+<div class="hero-grade">
 <div class="hero-texto">
 <span class="sobretitulo">Corretor de imóveis no DF · {CRECI}</span>
 <h1>Casas, lotes e apartamentos em Vicente Pires, Jóquei, Arniqueira e Águas Claras</h1>
 <p class="lead">Um corretor que conhece cada rua da região, com a situação do documento de cada imóvel explicada antes da visita.</p>
+<div class="hero-botoes">
+<a class="btn btn-areia" href="imoveis.html">Ver imóveis</a>
+<a class="btn btn-whats" data-origem="hero" href="{wa('Olá Fabrício, vim pelo site e gostaria de falar sobre imóveis.')}">{ICONE_WHATS.format(s=18)} WhatsApp</a>
+</div>
+</div>
+{destaque_html}
 </div>
 {form_busca(r)}
 </div>
@@ -762,6 +896,7 @@ def pagina_inicial(imoveis, tem_exemplo, deps=()):
 <div class="grade grade-home">{cards}</div>
 </div>
 </section>
+{secao_vendidos}
 <section class="secao" id="regioes" style="padding-top:0">
 <div class="wrap">
 <div class="secao-cabeca"><h2>Onde eu atuo</h2></div>
@@ -781,6 +916,7 @@ def pagina_inicial(imoveis, tem_exemplo, deps=()):
         "name": f"{MARCA} · {MARCA_SUB}",
         "url": DOMINIO,
         "telephone": "+55 61 99562-0101",
+        **({"email": EMAIL_CONTATO} if EMAIL_CONTATO else {}),
         "sameAs": [f"https://instagram.com/{INSTAGRAM}"] + [u for u in (YOUTUBE, TIKTOK, LINKEDIN) if u],
         "areaServed": [local(v) for k, v in REGIOES.items() if k != "outras-regioes"] + ["Distrito Federal"],
         "address": {"@type": "PostalAddress", "addressLocality": "Brasília", "addressRegion": "DF", "addressCountry": "BR"},
@@ -793,6 +929,8 @@ def pagina_inicial(imoveis, tem_exemplo, deps=()):
     }
     site = {"@context": "https://schema.org", "@type": "WebSite", "name": f"{MARCA} · {MARCA_SUB}", "url": f"{DOMINIO}/", "inLanguage": "pt-BR"}
     head = ld_script(ld, site)
+    if destaque_src:
+        head += f'\n<link rel="preload" as="image" href="{E(destaque_src)}" fetchpriority="high">'
     return layout(
         r,
         f"Imóveis à venda em Vicente Pires, Arniqueira e Águas Claras · {MARCA}, corretor no DF",
@@ -801,8 +939,19 @@ def pagina_inicial(imoveis, tem_exemplo, deps=()):
     )
 
 
+# Faixas de preço (atalhos) e valores dos campos mínimo/máximo da busca, em reais.
+FAIXAS_PRECO = [(0, 800000, "Até R$ 800 mil"), (800000, 1200000, "R$ 800 mil a 1,2 mi"), (1200000, 1800000, "R$ 1,2 a 1,8 mi"), (1800000, 0, "Acima de R$ 1,8 mi")]
+VALORES_PRECO = [300000, 500000, 800000, 1000000, 1200000, 1500000, 1800000, 2000000, 2500000, 3000000]
+
+
+def opcoes_preco():
+    def rot(v):
+        return f"R$ {v // 1000} mil" if v < 1000000 else "R$ " + f"{v / 1000000:g}".replace(".", ",") + (" milhão" if v == 1000000 else " milhões")
+    return "".join(f'<option value="{v}">{rot(v)}</option>' for v in VALORES_PRECO)
+
+
 def lista_com_filtros(r, imoveis, regiao_fixa=None):
-    cards = "\n".join(card(i, r) for i in imoveis)
+    cards = "\n".join(card(i, r, n < 3) for n, i in enumerate(imoveis))
     if regiao_fixa:
         filtro_reg = f'<input type="hidden" name="regiao" value="{regiao_fixa}">'
     else:
@@ -815,6 +964,9 @@ def lista_com_filtros(r, imoveis, regiao_fixa=None):
         )
         filtro_reg = f'<fieldset><legend>Região</legend>{checks}</fieldset>'
     return f"""<div class="busca-layout" data-busca>
+<label class="busca-codigo"><span>Buscar pelo código do imóvel</span><input name="codigo" type="search" placeholder="Ex.: VP-0104" autocomplete="off" autocapitalize="characters" data-codigo-busca></label>
+<details class="filtros-caixa" open data-filtros>
+<summary>Filtros: região, tipo, preço, documento</summary>
 <form class="filtros" aria-label="Filtros" onsubmit="return false">
 {filtro_reg}
 <fieldset><legend>Tipo</legend>
@@ -822,10 +974,18 @@ def lista_com_filtros(r, imoveis, regiao_fixa=None):
 <button type="button" class="pilula" data-tipo="" aria-pressed="true">Todos</button>
 {"".join(f'<button type="button" class="pilula" data-tipo="{t}" aria-pressed="false">{t}</button>' for t in TIPOS)}
 </div></fieldset>
-<label class="campo">Preço até<select name="ate"><option value="">Qualquer valor</option><option value="500000">R$ 500 mil</option><option value="800000">R$ 800 mil</option><option value="1200000">R$ 1,2 milhão</option><option value="2000000">R$ 2 milhões</option></select></label>
+<fieldset><legend>Preço</legend>
+<div class="pilulas pilulas-preco">{"".join(f'<button type="button" class="pilula" data-faixa="{a}-{b}" aria-pressed="false">{t}</button>' for a, b, t in FAIXAS_PRECO)}</div>
+<div class="linha-preco">
+<label class="campo">Mínimo<select name="de"><option value="">Sem mínimo</option>{opcoes_preco()}</select></label>
+<label class="campo">Máximo<select name="ate"><option value="">Sem máximo</option>{opcoes_preco()}</select></label>
+</div></fieldset>
 <label class="campo">Quartos<select name="quartos"><option value="">Qualquer</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></label>
-<label class="check" style="background:var(--fundo-2);border-radius:10px;padding:8px 12px"><input type="checkbox" name="esc" value="1"> Só escriturados</label>
+<label class="campo">Vagas<select name="vagas"><option value="">Qualquer</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></label>
+<label class="campo">Situação do documento<select name="doc"><option value="">Todas</option>{"".join(f'<option value="{k}">{DOCS[k]["rotulo"]}</option>' for k in ("escriturado", "regularizacao", "cessao", "lancamento"))}</select></label>
+<button type="button" class="limpar-filtros" data-limpar>Limpar filtros</button>
 </form>
+</details>
 <div class="resultados">
 <div class="barra-resultados">
 <p><strong data-total>{len(imoveis)}</strong> imóveis encontrados</p>
@@ -901,7 +1061,8 @@ def pagina_imovel(i, tem_exemplo):
     d = doc_de(i)
     reg = REGIOES[i["regiao"]]
     vendido = bool(i.get("vendido"))
-    msg = f"Olá Fabrício, tenho interesse no imóvel {i['codigo']} ({i['titulo']})."
+    # Mensagem já identificada: código, preço e rua, para a conversa nascer certa no atendimento.
+    msg = f"Olá Fabrício, tenho interesse no imóvel {i['codigo']} · {preco(i)} · {i.get('endereco') or reg['nome']} ({i['titulo']})."
     if vendido:
         msg = f"Olá Fabrício, vi o imóvel {i['codigo']} ({i['titulo']}), que já foi vendido. Procuro um parecido."
     fotos = i.get("fotos") or []
@@ -909,7 +1070,9 @@ def pagina_imovel(i, tem_exemplo):
     cel = []
     for n in range(5):
         if n < len(fotos):
-            cel.append(f'<div><img src="{r}{E(fotos[n])}" alt="{E(i["titulo"])}, foto {n + 1}" loading="{"eager" if n == 0 else "lazy"}"{foco(i) if n == 0 else ""}></div>')
+            src = fotos[n] if n == 0 else reduzida(fotos[n], 720)
+            carga = 'loading="eager" fetchpriority="high"' if n == 0 else 'loading="lazy"'
+            cel.append(f'<div><img src="{r}{E(src)}" alt="{E(i["titulo"])}, foto {n + 1}" {carga} decoding="async"{foco(i) if n == 0 else ""}></div>')
         else:
             cel.append(f"<div>{rotulos[n]}</div>")
     if len(fotos) > 1:
@@ -1016,6 +1179,7 @@ def pagina_imovel(i, tem_exemplo):
 <label class="campo">Melhor dia e horário<select name="quando"><option>Sábado de manhã</option><option>Sábado à tarde</option><option>Dia de semana de manhã</option><option>Dia de semana à tarde</option><option>Dia de semana à noite</option></select></label>
 <button class="btn btn-areia" type="submit">Enviar pedido pelo WhatsApp</button>
 </form>
+<p class="link-curto">Link para compartilhar: <a href="/{i['codigo'].lower()}">{DOMINIO.split("//")[1]}/{i['codigo'].lower()}</a></p>
 <p class="codigo">Código {i['codigo']} · {CRECI}{" · intermediação em Portugal por corretor parceiro licenciado" if uf(reg) == "PT" else ""}</p>
 </aside>
 </div>
@@ -1054,6 +1218,10 @@ def pagina_imovel(i, tem_exemplo):
     if not tem_video(i):
         desc = desc.replace(", com fotos e vídeo", ", com fotos")
     titulo = i.get("titulo_seo") or f"{i['titulo']}{'' if i['regiao'] == 'outras-regioes' else ' ' + em_regiao(reg)} · {preco(i)}"
+    # Situação do documento no título do Google (ex.: "casa escriturada em Vicente Pires"), antes do preço.
+    if i["documento"] in ("escriturado", "regularizacao", "cessao") and d["rotulo"].lower() not in titulo.lower():
+        base, sep, fim = titulo.rpartition(" · ")
+        titulo = f"{base} · {d['rotulo']} · {fim}" if sep else f"{titulo} · {d['rotulo']}"
     return layout(r, titulo, desc, corpo, "comprar", f"imoveis/{i['codigo']}.html", tem_exemplo, head, fotos[0] if fotos else "static/img/fabricio-retrato.jpg",
                   whats_msg=msg, codigo=i["codigo"], barra=barra)
 
@@ -1075,17 +1243,28 @@ def pagina_anuncie(tem_exemplo):
 <li>Produzo as fotos e publico o anúncio.</li>
 <li>Filtro os interessados e acompanho as visitas e a negociação até a escritura.</li>
 </ol>
-<h2>Conte sobre o seu imóvel</h2>
-<form class="caixa" data-anuncie>
+<h2 id="formulario">Conte sobre o seu imóvel</h2>
+<form class="caixa" data-anuncie{f' data-envio="{E(FORM_ENVIO)}"' if FORM_ENVIO else ""}>
 <div class="linha-campos">
 <label class="campo">Seu nome<input name="nome" required autocomplete="name"></label>
-<label class="campo">Tipo<select name="tipo">{"".join(f"<option>{t}</option>" for t in TIPOS)}</select></label>
-<label class="campo">Região<select name="regiao">{opts_reg}</select></label>
+<label class="campo">Telefone / WhatsApp<input name="telefone" type="tel" required autocomplete="tel" inputmode="tel" placeholder="(61) 90000-0000" pattern="[0-9()+ .-]{{10,20}}" title="Informe o telefone com DDD"></label>
+<label class="campo"><span>E-mail <small>(opcional)</small></span><input name="email" type="email" autocomplete="email"></label>
 </div>
+<div class="linha-campos">
+<label class="campo">Tipo do imóvel<select name="tipo">{"".join(f"<option>{t}</option>" for t in TIPOS)}</select></label>
+<label class="campo">Bairro / região<select name="regiao">{opts_reg}</select></label>
 <label class="campo">Situação do documento<select name="doc"><option>Escriturado</option><option>Em regularização</option><option>Cessão de direitos</option><option>Não sei</option></select></label>
+</div>
 <label class="campo">Conte um pouco sobre o imóvel<textarea name="obs" placeholder="Tamanho, quartos, valor que você espera..."></textarea></label>
-<button class="btn btn-azul" type="submit">{ICONE_WHATS.format(s=18)} Enviar pelo WhatsApp</button>
+<p class="aviso-gratis"><strong>A avaliação é gratuita e sem compromisso.</strong> Retorno em até 1 dia útil, pelo telefone que você informar.</p>
+<button class="btn btn-azul" type="submit">{"Enviar meus dados" if FORM_ENVIO else ICONE_WHATS.format(s=18) + " Enviar"}</button>
+<p class="nota">{"Prefere conversar agora? " + f'<a data-origem="anuncie-alt" href="{wa("Olá Fabrício, quero vender meu imóvel e gostaria de uma avaliação.")}">Chame no WhatsApp</a>' + "." if FORM_ENVIO else "O envio abre o seu WhatsApp com os dados já preenchidos; é só tocar em enviar."}{f' Ou escreva para <a href="mailto:{EMAIL_CONTATO}">{EMAIL_CONTATO}</a>.' if EMAIL_CONTATO else ""}</p>
 </form>
+<div class="caixa confirmacao" data-anuncie-ok hidden tabindex="-1">
+<strong>Recebi seus dados, obrigado!</strong>
+<p>Retorno em até 1 dia útil, pelo telefone informado. Se preferir adiantar, me chame no WhatsApp.</p>
+<a class="btn btn-whats" data-origem="anuncie-ok" href="{wa("Olá Fabrício, acabei de preencher o formulário de venda no site.")}">{ICONE_WHATS.format(s=18)} Falar no WhatsApp agora</a>
+</div>
 </div></section>"""
     return layout(r, f"Quer vender seu imóvel em Brasília? Anuncie com corretor · {MARCA}", "Venda sua casa, lote ou apartamento em Vicente Pires, Jóquei, Arniqueira, Águas Claras ou outra região do DF com avaliação gratuita, fotos profissionais, divulgação e documentação conferida.", corpo, "anuncie", "anuncie.html", tem_exemplo)
 
@@ -1183,23 +1362,34 @@ def pagina_privacidade(tem_exemplo):
 <p>Atualizada em {date.today().strftime('%d/%m/%Y')}.</p>
 <p>Este site é mantido por {MARCA}, corretor de imóveis {CRECI}, com atuação em Brasília, DF.</p>
 <h2>Quais dados recebo</h2>
-<p>O site não tem cadastro nem guarda formulários. Quando você usa o botão de WhatsApp, agenda uma visita ou anuncia um imóvel, a mensagem é aberta no seu próprio WhatsApp e só chega a mim se você enviar. Nela vão os dados que você escrever, como nome e informações do imóvel.</p>
+<p>O site não tem cadastro. Quando você usa o botão de WhatsApp ou agenda uma visita, a mensagem é aberta no seu próprio WhatsApp e só chega a mim se você enviar. Nela vão os dados que você escrever, como nome e informações do imóvel.</p>
+{"<p>No formulário de venda, os dados que você preencher (nome, telefone, e-mail opcional e informações do imóvel) são enviados para o meu e-mail por um serviço de envio de formulários, só para eu retornar o seu contato.</p>" if FORM_ENVIO else "<p>No formulário de venda, os dados que você preencher (nome, telefone, e-mail opcional e informações do imóvel) também vão pelo seu WhatsApp e só chegam a mim se você enviar.</p>"}
 <h2>Para que uso</h2>
 <p>Uso esses dados apenas para responder você, agendar visitas e tratar da compra ou venda do imóvel. Não vendo nem repasso seus dados a terceiros, exceto quando necessário para a negociação, como ao vendedor, ao banco ou ao cartório, com o seu conhecimento.</p>
 <h2>Seus direitos</h2>
-<p>Pela Lei Geral de Proteção de Dados (Lei 13.709/2018), você pode pedir a qualquer momento acesso, correção ou exclusão dos seus dados. Basta me chamar no WhatsApp {WHATS_TXT}.</p>
+<p>Pela Lei Geral de Proteção de Dados (Lei 13.709/2018), você pode pedir a qualquer momento acesso, correção ou exclusão dos seus dados. Basta me chamar no WhatsApp {WHATS_TXT}{" ou escrever para " + EMAIL_CONTATO if EMAIL_CONTATO else ""}.</p>
 <h2>Serviços de terceiros</h2>
 <p>As páginas de imóveis mostram um mapa do Google Maps e podem mostrar vídeos do YouTube, e o site usa fontes do Google Fonts.{" Também uso o Google Ads para anunciar o site, com cookies que medem quantas pessoas chegam pelos anúncios e clicam no WhatsApp." if GOOGLE_ADS_ID else ""}{" Uso o Google Analytics para contar visitas e cliques no WhatsApp, sem identificar quem você é." if GA4_ID else ""} Esses serviços podem registrar dados técnicos de acesso conforme as políticas do Google.</p>
 </div></section>"""
     return layout("", f"Política de privacidade · {MARCA}", "Como o site de Fabrício Borges trata os dados de quem entra em contato.", corpo, "", "privacidade.html", tem_exemplo)
 
 
+LINK_CURTO_JS = r"""<script>
+// Link curto com o código (ex.: /VP0104 ou /vp-0104/) leva direto ao anúncio
+(function () {
+  var m = location.pathname.match(/^\/+([a-z]{2})-?(\d{4})\/?(?:\.html)?$/i);
+  if (m) location.replace('/imoveis/' + m[1].toUpperCase() + '-' + m[2] + '.html');
+})();
+</script>"""
+
+
 def pagina_404(tem_exemplo):
-    corpo = """<section class="pagina-texto"><div class="wrap">
+    corpo = f"""<section class="pagina-texto"><div class="wrap">
 <h1>Página não encontrada</h1>
 <p>Esse imóvel pode já ter sido vendido ou o endereço mudou.</p>
 <p><a class="btn btn-azul" href="/imoveis.html">Ver os imóveis à venda</a></p>
-</div></section>"""
+</div></section>
+{LINK_CURTO_JS}"""
     return layout("/", f"Página não encontrada · {MARCA}", "Página não encontrada.", corpo, "", "404.html", tem_exemplo, indexar=False)
 
 
@@ -1226,13 +1416,11 @@ def main():
     (SAIDA / "regioes").mkdir()
     (SAIDA / "guias").mkdir()
     shutil.copytree(RAIZ / "static", SAIDA / "static")
-    if (RAIZ / "fotos").exists():
-        shutil.copytree(RAIZ / "fotos", SAIDA / "fotos")
     if (RAIZ / "dossies").exists():
         shutil.copytree(RAIZ / "dossies", SAIDA / "dossies")
 
     paginas = {
-        "index.html": pagina_inicial(imoveis, tem_exemplo, deps),
+        "index.html": pagina_inicial(imoveis, tem_exemplo, deps, dados.get("hero")),
         "imoveis.html": pagina_busca(imoveis, tem_exemplo),
         "anuncie.html": pagina_anuncie(tem_exemplo),
         "sobre.html": pagina_sobre(tem_exemplo, deps),
@@ -1248,6 +1436,21 @@ def main():
         paginas[f"imoveis/{i['codigo']}.html"] = pagina_imovel(i, tem_exemplo)
     for caminho, conteudo in paginas.items():
         (SAIDA / caminho).write_text(conteudo, encoding="utf-8")
+    # Links curtos para Instagram e WhatsApp: fabricioborgesimob.com.br/vp-0104 abre o anúncio VP-0104.
+    for i in imoveis:
+        destino = f"/imoveis/{i['codigo']}.html"
+        pasta = SAIDA / i["codigo"].lower()
+        pasta.mkdir()
+        (pasta / "index.html").write_text(
+            f'<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>{E(i["titulo"])}</title>'
+            f'<meta name="robots" content="noindex"><link rel="canonical" href="{DOMINIO}{destino}">'
+            f'<meta property="og:title" content="{E(i["titulo"])} · {E(preco(i))}"><meta property="og:url" content="{DOMINIO}{destino}">'
+            + (f'<meta property="og:image" content="{DOMINIO}/{E(i["fotos"][0])}">' if i.get("fotos") else "")
+            + f'<meta http-equiv="refresh" content="0; url={destino}"></head>'
+            f'<body><a href="{destino}">Abrir o anúncio {i["codigo"]}</a></body></html>', encoding="utf-8")
+    # Fotos copiadas depois das páginas: assim as versões leves (_mini) geradas no caminho já vão junto.
+    if (RAIZ / "fotos").exists():
+        shutil.copytree(RAIZ / "fotos", SAIDA / "fotos")
 
     hoje = date.today().isoformat()
     urls = "".join(

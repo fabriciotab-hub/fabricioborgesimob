@@ -19,3 +19,11 @@ Novidades (nov/2026):
 - Guias (`GUIAS` no `build.py`) viram páginas em `guias/` e entram no sitemap.
 - `"dossie": "dossies/CODIGO.pdf"` no imóvel: tarja "Dossiê de investimento disponível" no card, quadro com botão de baixar na ficha e evento `baixar_dossie` no Analytics. Some quando o imóvel é vendido.
 - Medição: todo clique que abre o WhatsApp vira o evento `contato_whatsapp` (origem e código do imóvel). Preencha `GA4_ID` e `GOOGLE_ADS_CONVERSAO` no `build.py` para ver no Analytics e contar conversão no Google Ads.
+
+Novidades (dez/2026, avaliação do site):
+- `"hero"` no `imoveis.json` (fora da lista): imóvel e foto do topo da inicial (`codigo`, `foto`, `foco`). Troque quando o destaque mudar.
+- Fotos leves: o `build.py` gera versões menores em `fotos/CODIGO/_mini/` (precisa do Pillow: `pip install pillow`). Elas vão para o repositório.
+- Busca em Comprar: código, preço mínimo/máximo, vagas e documento; os filtros ficam no endereço (link compartilhável).
+- `EMAIL_CONTATO` e `FORM_ENVIO` no `build.py`: e-mail no rodapé/Sobre e envio do formulário de venda para o e-mail. Vazios = desligados (o formulário segue pelo WhatsApp).
+- Links curtos: `fabricioborgesimob.com.br/vp-0104` abre o anúncio VP-0104.
+- `"vendido": true` também põe o imóvel na seção "Vendidos recentemente" da inicial.
