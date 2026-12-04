@@ -371,3 +371,32 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .dossie-box .btn { align-self: flex-start; background: var(--areia); color: var(--azul); display: inline-flex; align-items: center; gap: 8px; }
 .dossie-box .btn:hover { background: var(--areia-clara); color: var(--azul); }
 .link-dossie { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; font-size: 15px; padding: 6px 0; }
+
+/* ===== Avaliação dez/2026 ===== */
+/* 1. Topo da inicial com foto real de imóvel */
+.hero-grade { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 40px; align-items: center; }
+.hero:not(.hero-com-foto) .hero-grade { grid-template-columns: 1fr; }
+.hero-botoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+.hero-botoes .btn { min-width: 168px; }
+.hero-destaque { position: relative; display: block; aspect-ratio: 4 / 5; max-height: 520px; width: 100%; justify-self: end; border-radius: 8px; overflow: hidden; background: var(--azul-escuro); box-shadow: 0 24px 60px rgba(0,0,0,.35); color: #fff; text-decoration: none; }
+.hero-destaque img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+.hero-destaque:hover img { transform: scale(1.03); }
+.hero-destaque::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(to bottom, rgba(18,18,18,0), rgba(18,18,18,.82)); }
+.hero-legenda { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 20px 22px; display: flex; flex-direction: column; gap: 2px; }
+.hero-legenda small { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--areia); }
+.hero-legenda strong { font-size: 18px; font-weight: 600; line-height: 1.3; }
+.hero-legenda span { font-size: 15px; color: #E9E6E0; }
+.hero-destaque:hover { color: #fff; }
+@media (max-width: 900px) {
+  .hero-grade { grid-template-columns: 1fr; gap: 20px; }
+  .hero-destaque { order: -1; aspect-ratio: auto; height: 230px; max-height: none; justify-self: stretch; }
+  .hero-legenda { padding: 14px 16px; }
+  .hero-legenda strong { font-size: 16px; }
+  .hero-legenda span { font-size: 14px; }
+}
+@media (max-width: 720px) {
+  .hero-com-foto .wrap { padding-top: 16px; }
+  .hero-botoes .btn { flex: 1 1 0; min-width: 0; padding: 0 12px; }
+}
+.whats-flutuante { transition: opacity .2s, transform .2s; }
+.hero-visivel .whats-flutuante { opacity: 0; transform: scale(.8); pointer-events: none; }

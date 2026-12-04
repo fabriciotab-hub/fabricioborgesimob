@@ -145,6 +145,14 @@
     });
   }
 
+  // Esconde o WhatsApp flutuante enquanto os botões do topo da inicial estão na tela (não cobre o botão no celular)
+  var heroBotoes = document.querySelector('.hero-botoes');
+  if (heroBotoes && 'IntersectionObserver' in window) {
+    new IntersectionObserver(function (e) {
+      document.body.classList.toggle('hero-visivel', e[0].isIntersecting);
+    }).observe(heroBotoes);
+  }
+
   // Menu do celular
   var menuBotao = document.querySelector('[data-menu]');
   if (menuBotao) {

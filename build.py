@@ -9,8 +9,14 @@ import json
 import shutil
 from datetime import date
 from pathlib import Path
+import hashlib
 import re
 from urllib.parse import quote
+
+try:  # Pillow gera as versões leves das fotos; sem ele, o site usa as fotos originais.
+    from PIL import Image, ImageOps
+except ImportError:
+    Image = None
 
 RAIZ = Path(__file__).parent
 SAIDA = RAIZ / "docs"
@@ -357,6 +363,34 @@ ICONE_INSTA = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24
 ICONE_WHATS = '<svg aria-hidden="true" width="{s}" height="{s}" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.5-.3z"/></svg>'
 ICONE_FOTO = '<svg aria-hidden="true" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>'
 ICONE_PESSOA = '<svg aria-hidden="true" width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'
+
+
+def reduzida(caminho, largura):
+    """Versão leve de uma foto, do tamanho em que ela aparece no site.
+
+    Fica em fotos/CODIGO/_mini/NOME-LARGURA-HASH.jpg e vai para o repositório, então o site continua
+    funcionando mesmo onde o Pillow não estiver instalado. O hash muda quando a foto original muda.
+    """
+    src = RAIZ / caminho
+    if not src.exists():
+        return caminho
+    p = Path(caminho)
+    h = hashlib.md5(src.read_bytes()).hexdigest()[:8]
+    rel = p.parent / "_mini" / f"{p.stem}-{largura}-{h}.jpg"
+    dest = RAIZ / rel
+    if dest.exists():
+        return rel.as_posix()
+    if Image is None:
+        return caminho
+    dest.parent.mkdir(exist_ok=True)
+    for velho in dest.parent.glob(f"{p.stem}-{largura}-*.jpg"):
+        velho.unlink()
+    with Image.open(src) as im:
+        im = ImageOps.exif_transpose(im).convert("RGB")
+        if im.width > largura:
+            im = im.resize((largura, round(im.height * largura / im.width)), Image.LANCZOS)
+        im.save(dest, "JPEG", quality=80, optimize=True, progressive=True)
+    return rel.as_posix()
 
 
 def m2(v):
@@ -736,7 +770,33 @@ def secao_guias(r):
 </section>"""
 
 
-def pagina_inicial(imoveis, tem_exemplo, deps=()):
+def hero_destaque(imoveis, cfg, r=""):
+    """Foto real de um imóvel no topo da inicial.
+
+    "hero" no imoveis.json escolhe o imóvel e a foto: {"codigo": "VP-0104", "foto": "fotos/VP-0104/14.jpg", "foco": "50% 60%"}.
+    Sem "hero" (ou se o imóvel foi vendido), usa o anúncio mais recente do DF e a primeira foto depois da capa.
+    """
+    cfg = cfg or {}
+    ativos = [i for i in imoveis if uf(REGIOES[i["regiao"]]) not in PAISES and not i.get("vendido") and i.get("fotos")]
+    i = next((x for x in ativos if x["codigo"] == cfg.get("codigo")), None)
+    foto = cfg.get("foto") if i else None
+    if not i:
+        if not ativos:
+            return ""
+        i = ativos[0]
+    if not foto or not (RAIZ / foto).exists():
+        sem_capa = [f for f in i["fotos"] if not f.endswith("/capa.jpg")]
+        foto = (sem_capa or i["fotos"])[0]
+    src = reduzida(foto, 900)
+    reg = REGIOES[i["regiao"]]
+    foco_css = f' style="object-position:{E(cfg["foco"])}"' if i["codigo"] == cfg.get("codigo") and cfg.get("foco") else ""
+    return (f'<a class="hero-destaque" href="{r}imoveis/{i["codigo"]}.html">'
+            f'<img src="{r}{E(src)}" alt="{E(i["titulo"])}, {E(reg["nome"])}" fetchpriority="high" decoding="async"{foco_css}>'
+            f'<span class="hero-legenda"><small>Em destaque · Código {i["codigo"]}</small>'
+            f'<strong>{E(i["titulo"])}</strong><span>{E(reg.get("card", reg["nome"]))} · {preco(i)}</span></span></a>'), src
+
+
+def pagina_inicial(imoveis, tem_exemplo, deps=(), hero=None):
     r = ""
     df = [i for i in imoveis if uf(REGIOES[i["regiao"]]) not in PAISES and not i.get("vendido")]
     destaques = [i for i in df if i.get("destaque")][:6] or df[:6]
@@ -745,13 +805,21 @@ def pagina_inicial(imoveis, tem_exemplo, deps=()):
         f'<a class="regiao-card" href="regioes/{s}.html"><strong>{E(v.get("card", v["nome"]))}</strong><span>{E(v["curto"])}</span><em>{v.get("cta", "Ver imóveis")}</em></a>'
         for s, v in REGIOES.items() if uf(v) == "DF"
     )
-    corpo = f"""<section class="hero">
+    destaque_html, destaque_src = hero_destaque(imoveis, hero) or ("", "")
+    corpo = f"""<section class="hero{' hero-com-foto' if destaque_html else ''}">
 {monograma(520, classe="hero-mono")}
 <div class="wrap">
+<div class="hero-grade">
 <div class="hero-texto">
 <span class="sobretitulo">Corretor de imóveis no DF · {CRECI}</span>
 <h1>Casas, lotes e apartamentos em Vicente Pires, Jóquei, Arniqueira e Águas Claras</h1>
 <p class="lead">Um corretor que conhece cada rua da região, com a situação do documento de cada imóvel explicada antes da visita.</p>
+<div class="hero-botoes">
+<a class="btn btn-areia" href="imoveis.html">Ver imóveis</a>
+<a class="btn btn-whats" data-origem="hero" href="{wa('Olá Fabrício, vim pelo site e gostaria de falar sobre imóveis.')}">{ICONE_WHATS.format(s=18)} WhatsApp</a>
+</div>
+</div>
+{destaque_html}
 </div>
 {form_busca(r)}
 </div>
@@ -793,6 +861,8 @@ def pagina_inicial(imoveis, tem_exemplo, deps=()):
     }
     site = {"@context": "https://schema.org", "@type": "WebSite", "name": f"{MARCA} · {MARCA_SUB}", "url": f"{DOMINIO}/", "inLanguage": "pt-BR"}
     head = ld_script(ld, site)
+    if destaque_src:
+        head += f'\n<link rel="preload" as="image" href="{E(destaque_src)}" fetchpriority="high">'
     return layout(
         r,
         f"Imóveis à venda em Vicente Pires, Arniqueira e Águas Claras · {MARCA}, corretor no DF",
@@ -1226,13 +1296,11 @@ def main():
     (SAIDA / "regioes").mkdir()
     (SAIDA / "guias").mkdir()
     shutil.copytree(RAIZ / "static", SAIDA / "static")
-    if (RAIZ / "fotos").exists():
-        shutil.copytree(RAIZ / "fotos", SAIDA / "fotos")
     if (RAIZ / "dossies").exists():
         shutil.copytree(RAIZ / "dossies", SAIDA / "dossies")
 
     paginas = {
-        "index.html": pagina_inicial(imoveis, tem_exemplo, deps),
+        "index.html": pagina_inicial(imoveis, tem_exemplo, deps, dados.get("hero")),
         "imoveis.html": pagina_busca(imoveis, tem_exemplo),
         "anuncie.html": pagina_anuncie(tem_exemplo),
         "sobre.html": pagina_sobre(tem_exemplo, deps),
@@ -1248,6 +1316,9 @@ def main():
         paginas[f"imoveis/{i['codigo']}.html"] = pagina_imovel(i, tem_exemplo)
     for caminho, conteudo in paginas.items():
         (SAIDA / caminho).write_text(conteudo, encoding="utf-8")
+    # Fotos copiadas depois das páginas: assim as versões leves (_mini) geradas no caminho já vão junto.
+    if (RAIZ / "fotos").exists():
+        shutil.copytree(RAIZ / "fotos", SAIDA / "fotos")
 
     hoje = date.today().isoformat()
     urls = "".join(
