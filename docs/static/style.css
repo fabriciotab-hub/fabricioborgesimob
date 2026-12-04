@@ -441,3 +441,5 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .card[data-vendido] .card-foto img { filter: grayscale(.35); }
 .link-curto { font-size: 14px; color: var(--texto-3); word-break: break-all; }
 .link-curto a { font-weight: 600; }
+.aviso-erro { background: #FBEAEA; border-left: 3px solid #A33; border-radius: 6px; padding: 10px 14px; font-size: 15px; line-height: 1.5; }
+.aviso-erro a { font-weight: 700; }

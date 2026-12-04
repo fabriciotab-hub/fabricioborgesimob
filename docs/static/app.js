@@ -220,12 +220,25 @@
         })
       }).then(function (r) {
         if (!r.ok) throw new Error('envio');
+        return r.json().catch(function () { return {}; });
+      }).then(function (j) {
+        if (j && String(j.success) === 'false') throw new Error('envio');
         if (typeof gtag === 'function') gtag('event', 'formulario_venda', { pagina: location.pathname });
         confirmar();
       }).catch(function () {
-        // Se o envio falhar, o lead não se perde: segue pelo WhatsApp
-        abrirWhats(texto, 'anuncie');
-        confirmar();
+        // Se o envio falhar, o lead não se perde: mostra o botão do WhatsApp com os dados já preenchidos.
+        // (Abrir o WhatsApp sozinho aqui seria barrado pelo navegador, por não vir de um toque.)
+        botao.disabled = false; botao.textContent = 'Tentar de novo';
+        var aviso = formAnuncie.querySelector('[data-anuncie-erro]');
+        if (!aviso) {
+          aviso = document.createElement('p');
+          aviso.className = 'aviso-erro';
+          aviso.setAttribute('data-anuncie-erro', '');
+          aviso.setAttribute('role', 'alert');
+          botao.parentNode.insertBefore(aviso, botao.nextSibling);
+        }
+        aviso.innerHTML = 'Não consegui enviar agora. <a data-origem="anuncie" target="_blank" rel="noopener" href="https://wa.me/' + WHATS +
+          '?text=' + encodeURIComponent(texto) + '">Toque aqui para mandar pelo WhatsApp</a>, com seus dados já preenchidos.';
       });
     });
   }
