@@ -428,3 +428,11 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .filtros-caixa[open] > summary::after { content: "−"; }
   .busca-codigo input { max-width: none; }
 }
+/* 6-7. Formulário de venda e contato */
+.campo small { font-weight: 400; color: var(--texto-3); }
+.aviso-gratis { background: var(--areia-clara); border-radius: 8px; padding: 12px 14px; font-size: 15px; line-height: 1.5; color: #33334A; }
+.confirmacao { display: flex; flex-direction: column; gap: 12px; border-left: 3px solid #1F7A4D; }
+.confirmacao[hidden] { display: none; }
+.confirmacao strong { font-size: 20px; color: var(--azul); }
+.confirmacao .btn { align-self: flex-start; }
+.contato-sobre a { color: var(--areia); font-weight: 600; }

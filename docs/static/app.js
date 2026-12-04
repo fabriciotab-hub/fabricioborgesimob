@@ -190,15 +190,43 @@
     });
   }
 
-  // Anuncie seu imóvel pelo WhatsApp
+  // Formulário de venda: envia para o e-mail (quando configurado) ou abre o WhatsApp com os dados
   var formAnuncie = document.querySelector('[data-anuncie]');
   if (formAnuncie) {
+    var okAnuncie = document.querySelector('[data-anuncie-ok]');
+    function confirmar() {
+      formAnuncie.hidden = true;
+      okAnuncie.hidden = false;
+      okAnuncie.focus();
+    }
     formAnuncie.addEventListener('submit', function (e) {
       e.preventDefault();
       var f = formAnuncie.elements;
-      abrirWhats('Olá Fabrício, sou ' + f.nome.value + ' e quero vender meu imóvel.\n' +
-        'Tipo: ' + f.tipo.value + '\nRegião: ' + f.regiao.value + '\nDocumento: ' + f.doc.value +
-        (f.obs.value ? '\nSobre o imóvel: ' + f.obs.value : ''), 'anuncie');
+      var texto = 'Olá Fabrício, sou ' + f.nome.value + ' e quero vender meu imóvel.\n' +
+        'Telefone: ' + f.telefone.value + (f.email.value ? '\nE-mail: ' + f.email.value : '') +
+        '\nTipo: ' + f.tipo.value + '\nRegião: ' + f.regiao.value + '\nDocumento: ' + f.doc.value +
+        (f.obs.value ? '\nSobre o imóvel: ' + f.obs.value : '');
+      var envio = formAnuncie.getAttribute('data-envio');
+      if (!envio) { abrirWhats(texto, 'anuncie'); confirmar(); return; }
+      var botao = formAnuncie.querySelector('button[type="submit"]');
+      botao.disabled = true; botao.textContent = 'Enviando...';
+      fetch(envio, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          _subject: 'Site: quero vender meu imóvel (' + f.nome.value + ')', _template: 'table', _captcha: 'false',
+          nome: f.nome.value, telefone: f.telefone.value, email: f.email.value, tipo: f.tipo.value,
+          regiao: f.regiao.value, documento: f.doc.value, sobre: f.obs.value
+        })
+      }).then(function (r) {
+        if (!r.ok) throw new Error('envio');
+        if (typeof gtag === 'function') gtag('event', 'formulario_venda', { pagina: location.pathname });
+        confirmar();
+      }).catch(function () {
+        // Se o envio falhar, o lead não se perde: segue pelo WhatsApp
+        abrirWhats(texto, 'anuncie');
+        confirmar();
+      });
     });
   }
 

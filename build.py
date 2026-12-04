@@ -32,6 +32,11 @@ YOUTUBE = "https://www.youtube.com/@FabricioBorgesCorretorIm-sb5mb"
 TIKTOK = "https://www.tiktok.com/@fabricioborgescorretor"
 LINKEDIN = "https://www.linkedin.com/in/fabricio-teixeira-43273960"
 MARCA_SUB = "Negócios Imobiliários"
+# E-mail de contato no domínio do site, ex.: "contato@fabricioborgesimob.com.br". Vazio esconde o e-mail no rodapé e no Sobre.
+EMAIL_CONTATO = ""
+# Endereço que recebe o formulário de venda e manda para o e-mail, ex.: "https://formsubmit.co/ajax/contato@fabricioborgesimob.com.br".
+# Vazio: o formulário abre o WhatsApp com os dados preenchidos (telefone e e-mail inclusos).
+FORM_ENVIO = ""
 # Google Ads: ID da conta, ex.: "AW-123456789". Vazio desliga a tag do Google no site.
 GOOGLE_ADS_ID = "AW-18537426832"
 # Rótulo da conversão "Clique no WhatsApp", ex.: "AbCdEfGhIjK" (vem junto do ID no Google Ads).
@@ -608,7 +613,7 @@ def layout(r, titulo, descricao, corpo, ativo="", caminho="", tem_exemplo=False,
 <footer class="rodape">
 <div class="wrap">
 <div class="rodape-marca">{monograma(56, classe="rodape-mono")}<div><strong>{MARCA}</strong><br>{MARCA_SUB}<br>Corretor de imóveis · {CRECI}<br>Brasília, DF</div></div>
-<div><strong>Contato</strong><ul><li><a href="{wa()}">WhatsApp {WHATS_TXT}</a></li><li><a href="https://instagram.com/{INSTAGRAM}" rel="noopener">{ICONE_INSTA} @{INSTAGRAM}</a></li>{yt_rodape}</ul></div>
+<div><strong>Contato</strong><ul><li><a href="{wa()}">WhatsApp {WHATS_TXT}</a></li>{f'<li><a href="mailto:{EMAIL_CONTATO}">{EMAIL_CONTATO}</a></li>' if EMAIL_CONTATO else ""}<li><a href="https://instagram.com/{INSTAGRAM}" rel="noopener">{ICONE_INSTA} @{INSTAGRAM}</a></li>{yt_rodape}</ul></div>
 <div><ul>{regioes_rodape}</ul></div>
 <div><ul>{guias_rodape}<li><a href="{r}investidores.html">Lançamentos para investidores</a></li><li><a href="{r}anuncie.html">Anuncie seu imóvel</a></li><li><a href="{r}privacidade.html">Política de privacidade</a></li></ul></div>
 </div>
@@ -662,6 +667,7 @@ def secao_sobre(r, completa=False):
         foto = f'<div class="foto-retrato"><img src="{r}static/img/fabricio-retrato.jpg" alt="{MARCA}, corretor de imóveis" width="360" height="540"></div>'
         extra = """<p>Trabalho só com venda. Isso me deixa focado em uma coisa: ajudar quem quer comprar a encontrar o imóvel certo, com a documentação entendida, e ajudar quem quer vender a chegar no preço justo com segurança.</p>
 <p>Antes de cada visita eu explico a situação do documento, os custos de transferência e as opções de pagamento, para você decidir com calma.</p>"""
+        extra += f'<p class="contato-sobre">WhatsApp e telefone: <a href="{wa()}">{WHATS_TXT}</a>' + (f'<br>E-mail: <a href="mailto:{EMAIL_CONTATO}">{EMAIL_CONTATO}</a>' if EMAIL_CONTATO else "") + "</p>"
     return f"""<section class="sobre" id="sobre">
 <div class="wrap">
 {foto}
@@ -738,7 +744,7 @@ def secao_vender(r):
 <p>Avaliação gratuita, documentação conferida antes de anunciar e divulgação para quem já está procurando na sua região.</p>
 <div class="fin-botoes">
 <a class="btn btn-azul" data-origem="home-vender" href="{wa('Olá Fabrício, quero vender meu imóvel e gostaria de uma avaliação.')}">{ICONE_WHATS.format(s=18)} Quero uma avaliação</a>
-<a class="btn btn-contorno" href="{r}anuncie.html">Como funciona</a>
+<a class="btn btn-contorno" href="{r}anuncie.html#formulario">Preencher o formulário</a>
 </div>
 </div>
 <ol class="passos">{passos}</ol>
@@ -900,6 +906,7 @@ def pagina_inicial(imoveis, tem_exemplo, deps=(), hero=None):
         "name": f"{MARCA} · {MARCA_SUB}",
         "url": DOMINIO,
         "telephone": "+55 61 99562-0101",
+        **({"email": EMAIL_CONTATO} if EMAIL_CONTATO else {}),
         "sameAs": [f"https://instagram.com/{INSTAGRAM}"] + [u for u in (YOUTUBE, TIKTOK, LINKEDIN) if u],
         "areaServed": [local(v) for k, v in REGIOES.items() if k != "outras-regioes"] + ["Distrito Federal"],
         "address": {"@type": "PostalAddress", "addressLocality": "Brasília", "addressRegion": "DF", "addressCountry": "BR"},
@@ -1220,17 +1227,28 @@ def pagina_anuncie(tem_exemplo):
 <li>Produzo as fotos e publico o anúncio.</li>
 <li>Filtro os interessados e acompanho as visitas e a negociação até a escritura.</li>
 </ol>
-<h2>Conte sobre o seu imóvel</h2>
-<form class="caixa" data-anuncie>
+<h2 id="formulario">Conte sobre o seu imóvel</h2>
+<form class="caixa" data-anuncie{f' data-envio="{E(FORM_ENVIO)}"' if FORM_ENVIO else ""}>
 <div class="linha-campos">
 <label class="campo">Seu nome<input name="nome" required autocomplete="name"></label>
-<label class="campo">Tipo<select name="tipo">{"".join(f"<option>{t}</option>" for t in TIPOS)}</select></label>
-<label class="campo">Região<select name="regiao">{opts_reg}</select></label>
+<label class="campo">Telefone / WhatsApp<input name="telefone" type="tel" required autocomplete="tel" inputmode="tel" placeholder="(61) 90000-0000" pattern="[0-9()+ .-]{{10,20}}" title="Informe o telefone com DDD"></label>
+<label class="campo"><span>E-mail <small>(opcional)</small></span><input name="email" type="email" autocomplete="email"></label>
 </div>
+<div class="linha-campos">
+<label class="campo">Tipo do imóvel<select name="tipo">{"".join(f"<option>{t}</option>" for t in TIPOS)}</select></label>
+<label class="campo">Bairro / região<select name="regiao">{opts_reg}</select></label>
 <label class="campo">Situação do documento<select name="doc"><option>Escriturado</option><option>Em regularização</option><option>Cessão de direitos</option><option>Não sei</option></select></label>
+</div>
 <label class="campo">Conte um pouco sobre o imóvel<textarea name="obs" placeholder="Tamanho, quartos, valor que você espera..."></textarea></label>
-<button class="btn btn-azul" type="submit">{ICONE_WHATS.format(s=18)} Enviar pelo WhatsApp</button>
+<p class="aviso-gratis"><strong>A avaliação é gratuita e sem compromisso.</strong> Retorno em até 1 dia útil, pelo telefone que você informar.</p>
+<button class="btn btn-azul" type="submit">{"Enviar meus dados" if FORM_ENVIO else ICONE_WHATS.format(s=18) + " Enviar"}</button>
+<p class="nota">{"Prefere conversar agora? " + f'<a data-origem="anuncie-alt" href="{wa("Olá Fabrício, quero vender meu imóvel e gostaria de uma avaliação.")}">Chame no WhatsApp</a>' + "." if FORM_ENVIO else "O envio abre o seu WhatsApp com os dados já preenchidos; é só tocar em enviar."}{f' Ou escreva para <a href="mailto:{EMAIL_CONTATO}">{EMAIL_CONTATO}</a>.' if EMAIL_CONTATO else ""}</p>
 </form>
+<div class="caixa confirmacao" data-anuncie-ok hidden tabindex="-1">
+<strong>Recebi seus dados, obrigado!</strong>
+<p>Retorno em até 1 dia útil, pelo telefone informado. Se preferir adiantar, me chame no WhatsApp.</p>
+<a class="btn btn-whats" data-origem="anuncie-ok" href="{wa("Olá Fabrício, acabei de preencher o formulário de venda no site.")}">{ICONE_WHATS.format(s=18)} Falar no WhatsApp agora</a>
+</div>
 </div></section>"""
     return layout(r, f"Quer vender seu imóvel em Brasília? Anuncie com corretor · {MARCA}", "Venda sua casa, lote ou apartamento em Vicente Pires, Jóquei, Arniqueira, Águas Claras ou outra região do DF com avaliação gratuita, fotos profissionais, divulgação e documentação conferida.", corpo, "anuncie", "anuncie.html", tem_exemplo)
 
@@ -1328,11 +1346,12 @@ def pagina_privacidade(tem_exemplo):
 <p>Atualizada em {date.today().strftime('%d/%m/%Y')}.</p>
 <p>Este site é mantido por {MARCA}, corretor de imóveis {CRECI}, com atuação em Brasília, DF.</p>
 <h2>Quais dados recebo</h2>
-<p>O site não tem cadastro nem guarda formulários. Quando você usa o botão de WhatsApp, agenda uma visita ou anuncia um imóvel, a mensagem é aberta no seu próprio WhatsApp e só chega a mim se você enviar. Nela vão os dados que você escrever, como nome e informações do imóvel.</p>
+<p>O site não tem cadastro. Quando você usa o botão de WhatsApp ou agenda uma visita, a mensagem é aberta no seu próprio WhatsApp e só chega a mim se você enviar. Nela vão os dados que você escrever, como nome e informações do imóvel.</p>
+{"<p>No formulário de venda, os dados que você preencher (nome, telefone, e-mail opcional e informações do imóvel) são enviados para o meu e-mail por um serviço de envio de formulários, só para eu retornar o seu contato.</p>" if FORM_ENVIO else "<p>No formulário de venda, os dados que você preencher (nome, telefone, e-mail opcional e informações do imóvel) também vão pelo seu WhatsApp e só chegam a mim se você enviar.</p>"}
 <h2>Para que uso</h2>
 <p>Uso esses dados apenas para responder você, agendar visitas e tratar da compra ou venda do imóvel. Não vendo nem repasso seus dados a terceiros, exceto quando necessário para a negociação, como ao vendedor, ao banco ou ao cartório, com o seu conhecimento.</p>
 <h2>Seus direitos</h2>
-<p>Pela Lei Geral de Proteção de Dados (Lei 13.709/2018), você pode pedir a qualquer momento acesso, correção ou exclusão dos seus dados. Basta me chamar no WhatsApp {WHATS_TXT}.</p>
+<p>Pela Lei Geral de Proteção de Dados (Lei 13.709/2018), você pode pedir a qualquer momento acesso, correção ou exclusão dos seus dados. Basta me chamar no WhatsApp {WHATS_TXT}{" ou escrever para " + EMAIL_CONTATO if EMAIL_CONTATO else ""}.</p>
 <h2>Serviços de terceiros</h2>
 <p>As páginas de imóveis mostram um mapa do Google Maps e podem mostrar vídeos do YouTube, e o site usa fontes do Google Fonts.{" Também uso o Google Ads para anunciar o site, com cookies que medem quantas pessoas chegam pelos anúncios e clicam no WhatsApp." if GOOGLE_ADS_ID else ""}{" Uso o Google Analytics para contar visitas e cliques no WhatsApp, sem identificar quem você é." if GA4_ID else ""} Esses serviços podem registrar dados técnicos de acesso conforme as políticas do Google.</p>
 </div></section>"""
