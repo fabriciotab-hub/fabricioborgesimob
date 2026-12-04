@@ -480,7 +480,8 @@ def card(i, r, prioridade=False):
     attrs = (
         f'data-tipo="{E(i["tipo"])}" data-regiao="{i["regiao"]}" data-preco="{i["preco"] or 0}" '
         f'data-quartos="{i.get("quartos") or 0}" data-doc="{i["documento"]}" '
-        f'data-area="{i.get("area") or i.get("lote") or 0}" data-ordem="{i["_ordem"]}"'
+        f'data-area="{i.get("area") or i.get("lote") or 0}" data-ordem="{i["_ordem"]}" '
+        f'data-codigo="{i["codigo"]}" data-vagas="{i.get("vagas") or 0}" data-moeda="{i.get("moeda", "BRL")}"'
         + (' data-vendido="1"' if i.get("vendido") else "")
     )
     return f"""<a class="card" href="{r}imoveis/{i['codigo']}.html" {attrs}>
@@ -631,7 +632,7 @@ def form_busca(r, regiao_sel=""):
 <label class="campo">Região<select name="regiao"><option value="">Todas as regiões</option>{opts_reg}</select></label>
 <label class="campo">Preço até<select name="ate"><option value="">Qualquer valor</option><option value="500000">R$ 500 mil</option><option value="800000">R$ 800 mil</option><option value="1200000">R$ 1,2 milhão</option><option value="2000000">R$ 2 milhões</option></select></label>
 <label class="campo">Quartos<select name="quartos"><option value="">Qualquer</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></label>
-<label class="check"><input type="checkbox" name="esc" value="1"> Só escriturados</label>
+<label class="check"><input type="checkbox" name="doc" value="escriturado"> Só escriturados</label>
 <button class="btn btn-areia" type="submit">Buscar imóveis</button>
 </form>"""
 
@@ -921,6 +922,17 @@ def pagina_inicial(imoveis, tem_exemplo, deps=(), hero=None):
     )
 
 
+# Faixas de preço (atalhos) e valores dos campos mínimo/máximo da busca, em reais.
+FAIXAS_PRECO = [(0, 800000, "Até R$ 800 mil"), (800000, 1200000, "R$ 800 mil a 1,2 mi"), (1200000, 1800000, "R$ 1,2 a 1,8 mi"), (1800000, 0, "Acima de R$ 1,8 mi")]
+VALORES_PRECO = [300000, 500000, 800000, 1000000, 1200000, 1500000, 1800000, 2000000, 2500000, 3000000]
+
+
+def opcoes_preco():
+    def rot(v):
+        return f"R$ {v // 1000} mil" if v < 1000000 else "R$ " + f"{v / 1000000:g}".replace(".", ",") + (" milhão" if v == 1000000 else " milhões")
+    return "".join(f'<option value="{v}">{rot(v)}</option>' for v in VALORES_PRECO)
+
+
 def lista_com_filtros(r, imoveis, regiao_fixa=None):
     cards = "\n".join(card(i, r, n < 3) for n, i in enumerate(imoveis))
     if regiao_fixa:
@@ -935,6 +947,9 @@ def lista_com_filtros(r, imoveis, regiao_fixa=None):
         )
         filtro_reg = f'<fieldset><legend>Região</legend>{checks}</fieldset>'
     return f"""<div class="busca-layout" data-busca>
+<label class="busca-codigo"><span>Buscar pelo código do imóvel</span><input name="codigo" type="search" placeholder="Ex.: VP-0104" autocomplete="off" autocapitalize="characters" data-codigo-busca></label>
+<details class="filtros-caixa" open data-filtros>
+<summary>Filtros: região, tipo, preço, documento</summary>
 <form class="filtros" aria-label="Filtros" onsubmit="return false">
 {filtro_reg}
 <fieldset><legend>Tipo</legend>
@@ -942,10 +957,18 @@ def lista_com_filtros(r, imoveis, regiao_fixa=None):
 <button type="button" class="pilula" data-tipo="" aria-pressed="true">Todos</button>
 {"".join(f'<button type="button" class="pilula" data-tipo="{t}" aria-pressed="false">{t}</button>' for t in TIPOS)}
 </div></fieldset>
-<label class="campo">Preço até<select name="ate"><option value="">Qualquer valor</option><option value="500000">R$ 500 mil</option><option value="800000">R$ 800 mil</option><option value="1200000">R$ 1,2 milhão</option><option value="2000000">R$ 2 milhões</option></select></label>
+<fieldset><legend>Preço</legend>
+<div class="pilulas pilulas-preco">{"".join(f'<button type="button" class="pilula" data-faixa="{a}-{b}" aria-pressed="false">{t}</button>' for a, b, t in FAIXAS_PRECO)}</div>
+<div class="linha-preco">
+<label class="campo">Mínimo<select name="de"><option value="">Sem mínimo</option>{opcoes_preco()}</select></label>
+<label class="campo">Máximo<select name="ate"><option value="">Sem máximo</option>{opcoes_preco()}</select></label>
+</div></fieldset>
 <label class="campo">Quartos<select name="quartos"><option value="">Qualquer</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></label>
-<label class="check" style="background:var(--fundo-2);border-radius:10px;padding:8px 12px"><input type="checkbox" name="esc" value="1"> Só escriturados</label>
+<label class="campo">Vagas<select name="vagas"><option value="">Qualquer</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></label>
+<label class="campo">Situação do documento<select name="doc"><option value="">Todas</option>{"".join(f'<option value="{k}">{DOCS[k]["rotulo"]}</option>' for k in ("escriturado", "regularizacao", "cessao", "lancamento"))}</select></label>
+<button type="button" class="limpar-filtros" data-limpar>Limpar filtros</button>
 </form>
+</details>
 <div class="resultados">
 <div class="barra-resultados">
 <p><strong data-total>{len(imoveis)}</strong> imóveis encontrados</p>

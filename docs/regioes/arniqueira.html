@@ -59,6 +59,9 @@ if(a.href.indexOf('wa.me/5561995620101')>-1){gtag('event','contato_whatsapp',p);
 
 </div>
 <div class="busca-layout" data-busca>
+<label class="busca-codigo"><span>Buscar pelo código do imóvel</span><input name="codigo" type="search" placeholder="Ex.: VP-0104" autocomplete="off" autocapitalize="characters" data-codigo-busca></label>
+<details class="filtros-caixa" open data-filtros>
+<summary>Filtros: região, tipo, preço, documento</summary>
 <form class="filtros" aria-label="Filtros" onsubmit="return false">
 <input type="hidden" name="regiao" value="arniqueira">
 <fieldset><legend>Tipo</legend>
@@ -66,17 +69,25 @@ if(a.href.indexOf('wa.me/5561995620101')>-1){gtag('event','contato_whatsapp',p);
 <button type="button" class="pilula" data-tipo="" aria-pressed="true">Todos</button>
 <button type="button" class="pilula" data-tipo="Casa" aria-pressed="false">Casa</button><button type="button" class="pilula" data-tipo="Apartamento" aria-pressed="false">Apartamento</button><button type="button" class="pilula" data-tipo="Lote" aria-pressed="false">Lote</button><button type="button" class="pilula" data-tipo="Área residencial" aria-pressed="false">Área residencial</button><button type="button" class="pilula" data-tipo="Área comercial" aria-pressed="false">Área comercial</button><button type="button" class="pilula" data-tipo="Comércio" aria-pressed="false">Comércio</button><button type="button" class="pilula" data-tipo="Chácara" aria-pressed="false">Chácara</button><button type="button" class="pilula" data-tipo="Fazenda" aria-pressed="false">Fazenda</button>
 </div></fieldset>
-<label class="campo">Preço até<select name="ate"><option value="">Qualquer valor</option><option value="500000">R$ 500 mil</option><option value="800000">R$ 800 mil</option><option value="1200000">R$ 1,2 milhão</option><option value="2000000">R$ 2 milhões</option></select></label>
+<fieldset><legend>Preço</legend>
+<div class="pilulas pilulas-preco"><button type="button" class="pilula" data-faixa="0-800000" aria-pressed="false">Até R$ 800 mil</button><button type="button" class="pilula" data-faixa="800000-1200000" aria-pressed="false">R$ 800 mil a 1,2 mi</button><button type="button" class="pilula" data-faixa="1200000-1800000" aria-pressed="false">R$ 1,2 a 1,8 mi</button><button type="button" class="pilula" data-faixa="1800000-0" aria-pressed="false">Acima de R$ 1,8 mi</button></div>
+<div class="linha-preco">
+<label class="campo">Mínimo<select name="de"><option value="">Sem mínimo</option><option value="300000">R$ 300 mil</option><option value="500000">R$ 500 mil</option><option value="800000">R$ 800 mil</option><option value="1000000">R$ 1 milhão</option><option value="1200000">R$ 1,2 milhões</option><option value="1500000">R$ 1,5 milhões</option><option value="1800000">R$ 1,8 milhões</option><option value="2000000">R$ 2 milhões</option><option value="2500000">R$ 2,5 milhões</option><option value="3000000">R$ 3 milhões</option></select></label>
+<label class="campo">Máximo<select name="ate"><option value="">Sem máximo</option><option value="300000">R$ 300 mil</option><option value="500000">R$ 500 mil</option><option value="800000">R$ 800 mil</option><option value="1000000">R$ 1 milhão</option><option value="1200000">R$ 1,2 milhões</option><option value="1500000">R$ 1,5 milhões</option><option value="1800000">R$ 1,8 milhões</option><option value="2000000">R$ 2 milhões</option><option value="2500000">R$ 2,5 milhões</option><option value="3000000">R$ 3 milhões</option></select></label>
+</div></fieldset>
 <label class="campo">Quartos<select name="quartos"><option value="">Qualquer</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></label>
-<label class="check" style="background:var(--fundo-2);border-radius:10px;padding:8px 12px"><input type="checkbox" name="esc" value="1"> Só escriturados</label>
+<label class="campo">Vagas<select name="vagas"><option value="">Qualquer</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></label>
+<label class="campo">Situação do documento<select name="doc"><option value="">Todas</option><option value="escriturado">Escriturado</option><option value="regularizacao">Em regularização</option><option value="cessao">Cessão de direitos</option><option value="lancamento">Lançamento</option></select></label>
+<button type="button" class="limpar-filtros" data-limpar>Limpar filtros</button>
 </form>
+</details>
 <div class="resultados">
 <div class="barra-resultados">
 <p><strong data-total>3</strong> imóveis encontrados</p>
 <label class="campo" style="flex-direction:row;align-items:center;gap:8px;font-weight:500">Ordenar por
 <select name="ordem" style="width:auto"><option value="recentes">Mais recentes</option><option value="menor">Menor preço</option><option value="maior">Maior preço</option><option value="area">Maior área</option></select></label>
 </div>
-<div class="grade" data-lista><a class="card" href="../imoveis/AR-0103.html" data-tipo="Casa" data-regiao="arniqueira" data-preco="1080000" data-quartos="4" data-doc="cessao" data-area="140" data-ordem="11">
+<div class="grade" data-lista><a class="card" href="../imoveis/AR-0103.html" data-tipo="Casa" data-regiao="arniqueira" data-preco="1080000" data-quartos="4" data-doc="cessao" data-area="140" data-ordem="11" data-codigo="AR-0103" data-vagas="2" data-moeda="BRL">
 <div class="card-foto" style="background:#5a5c69"><img src="../fotos/AR-0103/_mini/01-720-1d56dd3b.jpg" alt="Sobrado contemporâneo com 4 suítes em condomínio fechado" loading="eager" fetchpriority="high" decoding="async" style="object-position:50% 100%"><span class="selo selo-cessao">Cessão de direitos</span></div>
 <div class="card-corpo">
 <span class="preco">R$ 1.080.000</span>
@@ -86,7 +97,7 @@ if(a.href.indexOf('wa.me/5561995620101')>-1){gtag('event','contato_whatsapp',p);
 <span class="codigo">Código AR-0103</span>
 </div>
 </a>
-<a class="card" href="../imoveis/AR-0102.html" data-tipo="Casa" data-regiao="arniqueira" data-preco="2500000" data-quartos="4" data-doc="cessao" data-area="380" data-ordem="13">
+<a class="card" href="../imoveis/AR-0102.html" data-tipo="Casa" data-regiao="arniqueira" data-preco="2500000" data-quartos="4" data-doc="cessao" data-area="380" data-ordem="13" data-codigo="AR-0102" data-vagas="4" data-moeda="BRL">
 <div class="card-foto" style="background:#7c817d"><img src="../fotos/AR-0102/_mini/01-720-7779810c.jpg" alt="Casa de alto padrão com 4 suítes e piscina aquecida" loading="eager" fetchpriority="high" decoding="async" style="object-position:50% 100%"><span class="selo selo-cessao">Cessão de direitos</span><span class="selo selo-video"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor" stroke="none"/></svg> Vídeo</span></div>
 <div class="card-corpo">
 <span class="preco">R$ 2.500.000</span>
@@ -96,7 +107,7 @@ if(a.href.indexOf('wa.me/5561995620101')>-1){gtag('event','contato_whatsapp',p);
 <span class="codigo">Código AR-0102</span>
 </div>
 </a>
-<a class="card" href="../imoveis/AR-0101.html" data-tipo="Casa" data-regiao="arniqueira" data-preco="1200000" data-quartos="3" data-doc="cessao" data-area="265" data-ordem="15">
+<a class="card" href="../imoveis/AR-0101.html" data-tipo="Casa" data-regiao="arniqueira" data-preco="1200000" data-quartos="3" data-doc="cessao" data-area="265" data-ordem="15" data-codigo="AR-0101" data-vagas="0" data-moeda="BRL">
 <div class="card-foto" style="background:#6c7478"><img src="../fotos/AR-0101/_mini/01-720-394732ed.jpg" alt="Casa contemporânea com 3 suítes e piscina" loading="eager" fetchpriority="high" decoding="async" style="object-position:50% 100%"><span class="selo selo-cessao">Cessão de direitos</span><span class="selo selo-video"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor" stroke="none"/></svg> Vídeo</span></div>
 <div class="card-corpo">
 <span class="preco">R$ 1.200.000</span>

@@ -404,3 +404,27 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .card-local { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card-specs { display: flex; flex-wrap: wrap; gap: 6px; }
 .card-specs > span { white-space: nowrap; background: var(--fundo-2); color: var(--texto-2); border-radius: 6px; padding: 3px 9px; font-size: 14px; }
+/* 5. Busca por código, preço mínimo/máximo, vagas e documento */
+.busca-codigo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; font-size: 14px; font-weight: 600; }
+.busca-codigo input { height: 52px; border: 1px solid var(--azul); border-radius: 10px; padding: 0 16px; font: inherit; font-size: 17px; letter-spacing: .04em; text-transform: uppercase; width: 100%; max-width: 420px; }
+.busca-codigo input::placeholder { text-transform: none; letter-spacing: 0; color: var(--texto-3); }
+.pilulas-preco { margin-bottom: 10px; }
+.linha-preco { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.linha-preco .campo { font-weight: 500; font-size: 13px; }
+.linha-preco select { padding: 0 8px; font-size: 15px; }
+.limpar-filtros { background: none; border: 0; padding: 6px 0; font: inherit; font-size: 15px; font-weight: 600; color: var(--azul); text-decoration: underline; cursor: pointer; align-self: flex-start; }
+@media (min-width: 721px) { .filtros { max-height: calc(100vh - 116px); overflow-y: auto; } }
+.busca-layout > .busca-codigo { flex: 1 1 100%; margin-bottom: -8px; }
+.filtros-caixa { flex: 1 1 260px; max-width: 320px; position: sticky; top: 96px; }
+.filtros-caixa .filtros { position: static; max-width: none; }
+.filtros-caixa > summary { display: none; }
+@media (max-width: 720px) {
+  .busca-layout { gap: 20px; }
+  .filtros-caixa { position: static; max-width: none; flex-basis: 100%; }
+  .filtros-caixa > summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 16px; border: 1px solid var(--borda-forte); border-radius: 10px; font-weight: 600; cursor: pointer; list-style: none; }
+  .filtros-caixa > summary::-webkit-details-marker { display: none; }
+  .filtros-caixa > summary::after { content: "+"; font-size: 22px; color: var(--azul); }
+  .filtros-caixa[open] > summary { margin-bottom: 12px; }
+  .filtros-caixa[open] > summary::after { content: "−"; }
+  .busca-codigo input { max-width: none; }
+}

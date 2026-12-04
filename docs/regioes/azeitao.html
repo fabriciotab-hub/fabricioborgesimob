@@ -59,6 +59,9 @@ if(a.href.indexOf('wa.me/5561995620101')>-1){gtag('event','contato_whatsapp',p);
 
 </div>
 <div class="busca-layout" data-busca>
+<label class="busca-codigo"><span>Buscar pelo código do imóvel</span><input name="codigo" type="search" placeholder="Ex.: VP-0104" autocomplete="off" autocapitalize="characters" data-codigo-busca></label>
+<details class="filtros-caixa" open data-filtros>
+<summary>Filtros: região, tipo, preço, documento</summary>
 <form class="filtros" aria-label="Filtros" onsubmit="return false">
 <input type="hidden" name="regiao" value="azeitao">
 <fieldset><legend>Tipo</legend>
@@ -66,17 +69,25 @@ if(a.href.indexOf('wa.me/5561995620101')>-1){gtag('event','contato_whatsapp',p);
 <button type="button" class="pilula" data-tipo="" aria-pressed="true">Todos</button>
 <button type="button" class="pilula" data-tipo="Casa" aria-pressed="false">Casa</button><button type="button" class="pilula" data-tipo="Apartamento" aria-pressed="false">Apartamento</button><button type="button" class="pilula" data-tipo="Lote" aria-pressed="false">Lote</button><button type="button" class="pilula" data-tipo="Área residencial" aria-pressed="false">Área residencial</button><button type="button" class="pilula" data-tipo="Área comercial" aria-pressed="false">Área comercial</button><button type="button" class="pilula" data-tipo="Comércio" aria-pressed="false">Comércio</button><button type="button" class="pilula" data-tipo="Chácara" aria-pressed="false">Chácara</button><button type="button" class="pilula" data-tipo="Fazenda" aria-pressed="false">Fazenda</button>
 </div></fieldset>
-<label class="campo">Preço até<select name="ate"><option value="">Qualquer valor</option><option value="500000">R$ 500 mil</option><option value="800000">R$ 800 mil</option><option value="1200000">R$ 1,2 milhão</option><option value="2000000">R$ 2 milhões</option></select></label>
+<fieldset><legend>Preço</legend>
+<div class="pilulas pilulas-preco"><button type="button" class="pilula" data-faixa="0-800000" aria-pressed="false">Até R$ 800 mil</button><button type="button" class="pilula" data-faixa="800000-1200000" aria-pressed="false">R$ 800 mil a 1,2 mi</button><button type="button" class="pilula" data-faixa="1200000-1800000" aria-pressed="false">R$ 1,2 a 1,8 mi</button><button type="button" class="pilula" data-faixa="1800000-0" aria-pressed="false">Acima de R$ 1,8 mi</button></div>
+<div class="linha-preco">
+<label class="campo">Mínimo<select name="de"><option value="">Sem mínimo</option><option value="300000">R$ 300 mil</option><option value="500000">R$ 500 mil</option><option value="800000">R$ 800 mil</option><option value="1000000">R$ 1 milhão</option><option value="1200000">R$ 1,2 milhões</option><option value="1500000">R$ 1,5 milhões</option><option value="1800000">R$ 1,8 milhões</option><option value="2000000">R$ 2 milhões</option><option value="2500000">R$ 2,5 milhões</option><option value="3000000">R$ 3 milhões</option></select></label>
+<label class="campo">Máximo<select name="ate"><option value="">Sem máximo</option><option value="300000">R$ 300 mil</option><option value="500000">R$ 500 mil</option><option value="800000">R$ 800 mil</option><option value="1000000">R$ 1 milhão</option><option value="1200000">R$ 1,2 milhões</option><option value="1500000">R$ 1,5 milhões</option><option value="1800000">R$ 1,8 milhões</option><option value="2000000">R$ 2 milhões</option><option value="2500000">R$ 2,5 milhões</option><option value="3000000">R$ 3 milhões</option></select></label>
+</div></fieldset>
 <label class="campo">Quartos<select name="quartos"><option value="">Qualquer</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></label>
-<label class="check" style="background:var(--fundo-2);border-radius:10px;padding:8px 12px"><input type="checkbox" name="esc" value="1"> Só escriturados</label>
+<label class="campo">Vagas<select name="vagas"><option value="">Qualquer</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></label>
+<label class="campo">Situação do documento<select name="doc"><option value="">Todas</option><option value="escriturado">Escriturado</option><option value="regularizacao">Em regularização</option><option value="cessao">Cessão de direitos</option><option value="lancamento">Lançamento</option></select></label>
+<button type="button" class="limpar-filtros" data-limpar>Limpar filtros</button>
 </form>
+</details>
 <div class="resultados">
 <div class="barra-resultados">
 <p><strong data-total>1</strong> imóveis encontrados</p>
 <label class="campo" style="flex-direction:row;align-items:center;gap:8px;font-weight:500">Ordenar por
 <select name="ordem" style="width:auto"><option value="recentes">Mais recentes</option><option value="menor">Menor preço</option><option value="maior">Maior preço</option><option value="area">Maior área</option></select></label>
 </div>
-<div class="grade" data-lista><a class="card" href="../imoveis/PT-0103.html" data-tipo="Casa" data-regiao="azeitao" data-preco="800000" data-quartos="3" data-doc="portugal" data-area="0" data-ordem="8">
+<div class="grade" data-lista><a class="card" href="../imoveis/PT-0103.html" data-tipo="Casa" data-regiao="azeitao" data-preco="800000" data-quartos="3" data-doc="portugal" data-area="0" data-ordem="8" data-codigo="PT-0103" data-vagas="0" data-moeda="EUR">
 <div class="card-foto" style="background:#768178"><img src="../fotos/PT-0103/_mini/capa-720-45a060d6.jpg" alt="Green Village Azeitão, moradias V3P e V4P com jardim junto à Arrábida" loading="eager" fetchpriority="high" decoding="async" style="object-position:50% 100%"><span class="selo selo-portugal">Portugal</span></div>
 <div class="card-corpo">
 <span class="preco">€ 800.000</span>
