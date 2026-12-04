@@ -33,10 +33,10 @@ TIKTOK = "https://www.tiktok.com/@fabricioborgescorretor"
 LINKEDIN = "https://www.linkedin.com/in/fabricio-teixeira-43273960"
 MARCA_SUB = "Negócios Imobiliários"
 # E-mail de contato no domínio do site, ex.: "contato@fabricioborgesimob.com.br". Vazio esconde o e-mail no rodapé e no Sobre.
-EMAIL_CONTATO = ""
+EMAIL_CONTATO = "fabriciotab@gmail.com"
 # Endereço que recebe o formulário de venda e manda para o e-mail, ex.: "https://formsubmit.co/ajax/contato@fabricioborgesimob.com.br".
 # Vazio: o formulário abre o WhatsApp com os dados preenchidos (telefone e e-mail inclusos).
-FORM_ENVIO = ""
+FORM_ENVIO = "https://formsubmit.co/ajax/fabriciotab@gmail.com"
 # Google Ads: ID da conta, ex.: "AW-123456789". Vazio desliga a tag do Google no site.
 GOOGLE_ADS_ID = "AW-18537426832"
 # Rótulo da conversão "Clique no WhatsApp", ex.: "AbCdEfGhIjK" (vem junto do ID no Google Ads).
