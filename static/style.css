@@ -439,3 +439,5 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 /* 8. Vendidos recentemente */
 .sub-vendidos { color: var(--texto-2); margin: -8px 0 20px; max-width: 760px; }
 .card[data-vendido] .card-foto img { filter: grayscale(.35); }
+.link-curto { font-size: 14px; color: var(--texto-3); word-break: break-all; }
+.link-curto a { font-weight: 600; }

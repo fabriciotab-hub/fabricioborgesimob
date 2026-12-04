@@ -57,6 +57,13 @@ if(a.href.indexOf('wa.me/5561995620101')>-1){gtag('event','contato_whatsapp',p);
 <p>Esse imóvel pode já ter sido vendido ou o endereço mudou.</p>
 <p><a class="btn btn-azul" href="/imoveis.html">Ver os imóveis à venda</a></p>
 </div></section>
+<script>
+// Link curto com o código (ex.: /VP0104 ou /vp-0104/) leva direto ao anúncio
+(function () {
+  var m = location.pathname.match(/^\/+([a-z]{2})-?(\d{4})\/?(?:\.html)?$/i);
+  if (m) location.replace('/imoveis/' + m[1].toUpperCase() + '-' + m[2] + '.html');
+})();
+</script>
 </main>
 <footer class="rodape">
 <div class="wrap">

@@ -1061,7 +1061,8 @@ def pagina_imovel(i, tem_exemplo):
     d = doc_de(i)
     reg = REGIOES[i["regiao"]]
     vendido = bool(i.get("vendido"))
-    msg = f"Olá Fabrício, tenho interesse no imóvel {i['codigo']} ({i['titulo']})."
+    # Mensagem já identificada: código, preço e rua, para a conversa nascer certa no atendimento.
+    msg = f"Olá Fabrício, tenho interesse no imóvel {i['codigo']} · {preco(i)} · {i.get('endereco') or reg['nome']} ({i['titulo']})."
     if vendido:
         msg = f"Olá Fabrício, vi o imóvel {i['codigo']} ({i['titulo']}), que já foi vendido. Procuro um parecido."
     fotos = i.get("fotos") or []
@@ -1178,6 +1179,7 @@ def pagina_imovel(i, tem_exemplo):
 <label class="campo">Melhor dia e horário<select name="quando"><option>Sábado de manhã</option><option>Sábado à tarde</option><option>Dia de semana de manhã</option><option>Dia de semana à tarde</option><option>Dia de semana à noite</option></select></label>
 <button class="btn btn-areia" type="submit">Enviar pedido pelo WhatsApp</button>
 </form>
+<p class="link-curto">Link para compartilhar: <a href="/{i['codigo'].lower()}">{DOMINIO.split("//")[1]}/{i['codigo'].lower()}</a></p>
 <p class="codigo">Código {i['codigo']} · {CRECI}{" · intermediação em Portugal por corretor parceiro licenciado" if uf(reg) == "PT" else ""}</p>
 </aside>
 </div>
@@ -1368,12 +1370,22 @@ def pagina_privacidade(tem_exemplo):
     return layout("", f"Política de privacidade · {MARCA}", "Como o site de Fabrício Borges trata os dados de quem entra em contato.", corpo, "", "privacidade.html", tem_exemplo)
 
 
+LINK_CURTO_JS = r"""<script>
+// Link curto com o código (ex.: /VP0104 ou /vp-0104/) leva direto ao anúncio
+(function () {
+  var m = location.pathname.match(/^\/+([a-z]{2})-?(\d{4})\/?(?:\.html)?$/i);
+  if (m) location.replace('/imoveis/' + m[1].toUpperCase() + '-' + m[2] + '.html');
+})();
+</script>"""
+
+
 def pagina_404(tem_exemplo):
-    corpo = """<section class="pagina-texto"><div class="wrap">
+    corpo = f"""<section class="pagina-texto"><div class="wrap">
 <h1>Página não encontrada</h1>
 <p>Esse imóvel pode já ter sido vendido ou o endereço mudou.</p>
 <p><a class="btn btn-azul" href="/imoveis.html">Ver os imóveis à venda</a></p>
-</div></section>"""
+</div></section>
+{LINK_CURTO_JS}"""
     return layout("/", f"Página não encontrada · {MARCA}", "Página não encontrada.", corpo, "", "404.html", tem_exemplo, indexar=False)
 
 
@@ -1420,6 +1432,18 @@ def main():
         paginas[f"imoveis/{i['codigo']}.html"] = pagina_imovel(i, tem_exemplo)
     for caminho, conteudo in paginas.items():
         (SAIDA / caminho).write_text(conteudo, encoding="utf-8")
+    # Links curtos para Instagram e WhatsApp: fabricioborgesimob.com.br/vp-0104 abre o anúncio VP-0104.
+    for i in imoveis:
+        destino = f"/imoveis/{i['codigo']}.html"
+        pasta = SAIDA / i["codigo"].lower()
+        pasta.mkdir()
+        (pasta / "index.html").write_text(
+            f'<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>{E(i["titulo"])}</title>'
+            f'<meta name="robots" content="noindex"><link rel="canonical" href="{DOMINIO}{destino}">'
+            f'<meta property="og:title" content="{E(i["titulo"])} · {E(preco(i))}"><meta property="og:url" content="{DOMINIO}{destino}">'
+            + (f'<meta property="og:image" content="{DOMINIO}/{E(i["fotos"][0])}">' if i.get("fotos") else "")
+            + f'<meta http-equiv="refresh" content="0; url={destino}"></head>'
+            f'<body><a href="{destino}">Abrir o anúncio {i["codigo"]}</a></body></html>', encoding="utf-8")
     # Fotos copiadas depois das páginas: assim as versões leves (_mini) geradas no caminho já vão junto.
     if (RAIZ / "fotos").exists():
         shutil.copytree(RAIZ / "fotos", SAIDA / "fotos")
