@@ -400,3 +400,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 .whats-flutuante { transition: opacity .2s, transform .2s; }
 .hero-visivel .whats-flutuante { opacity: 0; transform: scale(.8); pointer-events: none; }
+/* 4. Cards no mesmo padrão */
+.card-local { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-specs { display: flex; flex-wrap: wrap; gap: 6px; }
+.card-specs > span { white-space: nowrap; background: var(--fundo-2); color: var(--texto-2); border-radius: 6px; padding: 3px 9px; font-size: 14px; }

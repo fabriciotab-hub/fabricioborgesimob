@@ -414,6 +414,43 @@ def specs_curtas(i):
     return " · ".join(partes)
 
 
+def quartos_txt(i):
+    """'3 suítes', '3 quartos (1 suíte)' ou o texto livre de 'quartos_texto'."""
+    if i.get("quartos_texto"):
+        return i["quartos_texto"]
+    q, su = i.get("quartos"), i.get("suites")
+    if not q:
+        return ""
+    if su and su == q:
+        return f"{su} suíte{'s' if su > 1 else ''}"
+    txt = f"{q} quarto{'s' if q > 1 else ''}"
+    return txt + (f" ({su} suíte{'s' if su > 1 else ''})" if su else "")
+
+
+def specs_card(i):
+    """Padrão do card: área construída, lote, quartos/suítes e vagas, sempre na mesma ordem.
+
+    Lote sem construção aparece como "Lote · 800 m²". Imóvel sem área informada não mostra campo vazio.
+    """
+    partes = []
+    if i["tipo"] in ("Lote", "Área residencial", "Área comercial") and not i.get("area"):
+        if i.get("lote"):
+            partes.append(("lote", f"Lote · {m2(i['lote'])} m²"))
+    else:
+        if i.get("area"):
+            rot = "" if i["tipo"] in ("Comércio", "Apartamento") else " construídos"
+            partes.append(("area", f"{m2(i['area'])} m²{rot}"))
+        if i.get("lote"):
+            partes.append(("lote", f"lote {m2(i['lote'])} m²"))
+    if not partes and i.get("specs"):  # ex.: terreno ou lançamento em Portugal, com áreas próprias
+        partes.append(("area", f"{i['specs'][0][0]} {i['specs'][0][1]}"))
+    if quartos_txt(i):
+        partes.append(("quartos", quartos_txt(i)))
+    if i.get("vagas"):
+        partes.append(("vagas", f"{i['vagas']} vaga{'s' if i['vagas'] > 1 else ''}"))
+    return partes
+
+
 def foco(i):
     return f' style="object-position:{E(i["capa_foco"])}"' if i.get("capa_foco") else ""
 
@@ -451,8 +488,8 @@ def card(i, r, prioridade=False):
 <div class="card-corpo">
 <span class="preco">{"Vendido" if i.get("vendido") else preco(i)}</span>
 <span class="card-titulo">{E(i['titulo'])}</span>
-<span class="card-local">{E(reg)} · {E(i['tipo'])}</span>
-<span class="card-specs">{specs_curtas(i)}</span>
+<span class="card-local">{E(i.get("endereco") or reg)}</span>
+<span class="card-specs">{"".join(f'<span class="spec-{k}">{E(t)}</span>' for k, t in specs_card(i)) or E(i["tipo"])}</span>
 <span class="codigo">Código {i['codigo']}</span>
 </div>
 </a>"""
