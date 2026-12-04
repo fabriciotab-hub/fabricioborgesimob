@@ -1218,6 +1218,10 @@ def pagina_imovel(i, tem_exemplo):
     if not tem_video(i):
         desc = desc.replace(", com fotos e vídeo", ", com fotos")
     titulo = i.get("titulo_seo") or f"{i['titulo']}{'' if i['regiao'] == 'outras-regioes' else ' ' + em_regiao(reg)} · {preco(i)}"
+    # Situação do documento no título do Google (ex.: "casa escriturada em Vicente Pires"), antes do preço.
+    if i["documento"] in ("escriturado", "regularizacao", "cessao") and d["rotulo"].lower() not in titulo.lower():
+        base, sep, fim = titulo.rpartition(" · ")
+        titulo = f"{base} · {d['rotulo']} · {fim}" if sep else f"{titulo} · {d['rotulo']}"
     return layout(r, titulo, desc, corpo, "comprar", f"imoveis/{i['codigo']}.html", tem_exemplo, head, fotos[0] if fotos else "static/img/fabricio-retrato.jpg",
                   whats_msg=msg, codigo=i["codigo"], barra=barra)
 
