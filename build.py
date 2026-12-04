@@ -418,14 +418,27 @@ def foco(i):
     return f' style="object-position:{E(i["capa_foco"])}"' if i.get("capa_foco") else ""
 
 
-def foto_capa(i, r):
+def cor_media(caminho):
+    """Cor média da foto, usada como fundo do card enquanto a imagem carrega (no lugar do cinza)."""
+    if Image is None or not (RAIZ / caminho).exists():
+        return ""
+    with Image.open(RAIZ / caminho) as im:
+        r_, g_, b_ = im.convert("RGB").resize((1, 1), Image.BOX).getpixel((0, 0))
+    return f"#{r_:02x}{g_:02x}{b_:02x}"
+
+
+def foto_capa(i, r, prioridade=False):
+    """Foto do card em versão leve (720 px). As primeiras da vitrine carregam na hora, as demais sob demanda."""
     if i.get("fotos"):
-        return f'<img src="{r}{E(i["fotos"][0])}" alt="{E(i["titulo"])}" loading="lazy"{foco(i)}>'
+        src = reduzida(i["fotos"][0], 720)
+        carga = 'loading="eager" fetchpriority="high"' if prioridade else 'loading="lazy"'
+        return f'<img src="{r}{E(src)}" alt="{E(i["titulo"])}" {carga} decoding="async"{foco(i)}>'
     return ICONE_FOTO
 
 
-def card(i, r):
+def card(i, r, prioridade=False):
     d = doc_de(i)
+    fundo = cor_media(reduzida(i["fotos"][0], 720)) if i.get("fotos") else ""
     reg = REGIOES[i["regiao"]]["nome"]
     attrs = (
         f'data-tipo="{E(i["tipo"])}" data-regiao="{i["regiao"]}" data-preco="{i["preco"] or 0}" '
@@ -434,7 +447,7 @@ def card(i, r):
         + (' data-vendido="1"' if i.get("vendido") else "")
     )
     return f"""<a class="card" href="{r}imoveis/{i['codigo']}.html" {attrs}>
-<div class="card-foto">{foto_capa(i, r)}<span class="selo selo-{i['documento']}">{d['rotulo']}</span>{'<span class="selo selo-vendido">Vendido</span>' if i.get("vendido") else ''}{'<span class="selo selo-video">' + ICONE_YT + ' Vídeo</span>' if tem_video(i) else ''}</div>{'<span class="tarja-dossie">' + ICONE_DOSSIE + ' Dossiê de investimento disponível</span>' if tem_dossie(i) else ''}
+<div class="card-foto"{f' style="background:{fundo}"' if fundo else ""}>{foto_capa(i, r, prioridade)}<span class="selo selo-{i['documento']}">{d['rotulo']}</span>{'<span class="selo selo-vendido">Vendido</span>' if i.get("vendido") else ''}{'<span class="selo selo-video">' + ICONE_YT + ' Vídeo</span>' if tem_video(i) else ''}</div>{'<span class="tarja-dossie">' + ICONE_DOSSIE + ' Dossiê de investimento disponível</span>' if tem_dossie(i) else ''}
 <div class="card-corpo">
 <span class="preco">{"Vendido" if i.get("vendido") else preco(i)}</span>
 <span class="card-titulo">{E(i['titulo'])}</span>
@@ -800,7 +813,7 @@ def pagina_inicial(imoveis, tem_exemplo, deps=(), hero=None):
     r = ""
     df = [i for i in imoveis if uf(REGIOES[i["regiao"]]) not in PAISES and not i.get("vendido")]
     destaques = [i for i in df if i.get("destaque")][:6] or df[:6]
-    cards = "\n".join(card(i, r) for i in destaques)
+    cards = "\n".join(card(i, r, n < 3) for n, i in enumerate(destaques))
     reg_cards = "\n".join(
         f'<a class="regiao-card" href="regioes/{s}.html"><strong>{E(v.get("card", v["nome"]))}</strong><span>{E(v["curto"])}</span><em>{v.get("cta", "Ver imóveis")}</em></a>'
         for s, v in REGIOES.items() if uf(v) == "DF"
@@ -872,7 +885,7 @@ def pagina_inicial(imoveis, tem_exemplo, deps=(), hero=None):
 
 
 def lista_com_filtros(r, imoveis, regiao_fixa=None):
-    cards = "\n".join(card(i, r) for i in imoveis)
+    cards = "\n".join(card(i, r, n < 3) for n, i in enumerate(imoveis))
     if regiao_fixa:
         filtro_reg = f'<input type="hidden" name="regiao" value="{regiao_fixa}">'
     else:
@@ -979,7 +992,9 @@ def pagina_imovel(i, tem_exemplo):
     cel = []
     for n in range(5):
         if n < len(fotos):
-            cel.append(f'<div><img src="{r}{E(fotos[n])}" alt="{E(i["titulo"])}, foto {n + 1}" loading="{"eager" if n == 0 else "lazy"}"{foco(i) if n == 0 else ""}></div>')
+            src = fotos[n] if n == 0 else reduzida(fotos[n], 720)
+            carga = 'loading="eager" fetchpriority="high"' if n == 0 else 'loading="lazy"'
+            cel.append(f'<div><img src="{r}{E(src)}" alt="{E(i["titulo"])}, foto {n + 1}" {carga} decoding="async"{foco(i) if n == 0 else ""}></div>')
         else:
             cel.append(f"<div>{rotulos[n]}</div>")
     if len(fotos) > 1:
