@@ -9,16 +9,16 @@
   {
    "codigo": "AR-0104",
    "dossie": "dossies/AR-0104.pdf",
-   "dossie_paginas": 16,
+   "dossie_paginas": 15,
    "tipo": "Casa",
    "regiao": "arniqueira",
-   "titulo": "Casa com 3 suítes (opção de 4ª), piscina aquecida e terraço em condomínio fechado",
-   "titulo_seo": "Casa com 3 suítes e piscina aquecida à venda em Arniqueira, DF · R$ 1.380.000",
+   "titulo": "Casa com 4 suítes, piscina aquecida e terraço em condomínio fechado",
+   "titulo_seo": "Casa com 4 suítes e piscina aquecida à venda em Arniqueira, DF · R$ 1.380.000",
    "preco": 1380000,
    "area": 268,
    "lote": 245,
-   "quartos": 3,
-   "suites": 3,
+   "quartos": 4,
+   "suites": 4,
    "vagas": 3,
    "condominio": null,
    "iptu_ano": null,
@@ -34,17 +34,16 @@
      "268 m² construídos"
     ],
     "direita": [
-     "3 suítes",
+     "4 suítes",
      "Piscina aquecida"
     ]
    },
-   "descricao": "Casa solta no lote em condomínio fechado na Arniqueira, perto de comércio diversificado. A fachada é imponente, toda em Fulget. A sala tem pé-direito duplo e se integra à cozinha e à sala de TV, com marcenaria pronta na cozinha e na sala. São três quartos, todos suítes: duas no térreo e uma no pavimento superior, duas delas com closet. No andar de cima ficam ainda o home office (ou sala de TV íntima), que pode virar a 4ª suíte para quem precisa de quatro suítes, um terraço amplo com vista panorâmica e espaço para academia ou escritório. Completam a casa a churrasqueira, a piscina aquecida, o lavabo e a garagem para 3 carros. Acabamento fino, casa impecável. São 268 m² construídos em lote de 245 m². Cessão de direitos. Não aceita financiamento. O proprietário estuda proposta e analisa permuta por apartamento em Águas Claras.",
+   "descricao": "Casa solta no lote em condomínio fechado na Arniqueira, perto de comércio diversificado. A fachada é imponente, toda em Fulget. A sala tem pé-direito duplo e se integra à cozinha e à sala de TV, com marcenaria pronta na cozinha e na sala. São quatro quartos, todos suítes, duas delas com closet. No andar de cima ficam ainda um terraço amplo com vista panorâmica e espaço para academia ou escritório. Completam a casa a churrasqueira, a piscina aquecida, o lavabo e a garagem para 3 carros. Acabamento fino, casa impecável. São 268 m² construídos em lote de 245 m². Cessão de direitos. Não aceita financiamento. O proprietário estuda proposta e analisa permuta por apartamento em Águas Claras.",
    "itens": [
     "Condomínio fechado, perto de comércio",
     "268 m² construídos em lote de 245 m²",
     "Casa solta no lote",
-    "3 suítes (2 com closet)",
-    "Home office / sala de TV íntima que pode virar a 4ª suíte",
+    "4 suítes (2 com closet)",
     "Sala com pé-direito duplo integrada à cozinha",
     "Marcenaria pronta na cozinha e na sala",
     "Terraço amplo com vista panorâmica",
@@ -61,6 +60,7 @@
     "Analisa permuta por apartamento em Águas Claras"
    ],
    "destaque": true,
+   "video": "https://www.youtube.com/shorts/cewD82fXrpM",
    "fotos": [
     "fotos/AR-0104/01.jpg",
     "fotos/AR-0104/02.jpg",
