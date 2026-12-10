@@ -1,0 +1,38 @@
+# Gera o site (docs/) com build.py e grava o resultado no próprio branch.
+# Aprovado pelo Fabricio em 10/12/2026. Roda em PRs deste repositório e em pushes no main.
+name: Gerar site
+
+on:
+  pull_request:
+    paths-ignore: ['docs/**']
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gerar-site-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  gerar:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow
+      - run: python build.py
+      - name: Gravar docs/ e miniaturas
+        run: |
+          git add -A docs fotos
+          if git diff --cached --quiet; then echo "Nada mudou."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Gera site (build.py)"
+          git push
