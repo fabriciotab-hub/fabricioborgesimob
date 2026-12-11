@@ -700,11 +700,12 @@ PARCEIRO = {
 }
 
 
-def selo_parceiro():
-    return '<span class="cvt-marca" aria-hidden="true"><b>CVT</b><small>Correspondente<br>Bancário</small></span>'
+def selo_parceiro(r=""):
+    return (f'<a class="cvt-marca" href="{PARCEIRO["site"]}" rel="noopener" title="{PARCEIRO["nome"]}">'
+            f'<img src="{r}static/img/cvt-logo.png" alt="Logo da {PARCEIRO["nome"]}" width="720" height="261" loading="lazy"></a>')
 
 
-def secao_financiamento():
+def secao_financiamento(r=""):
     p = PARCEIRO
     return f"""<section class="secao financiamento" id="financiamento">
 <div class="wrap">
@@ -719,7 +720,7 @@ def secao_financiamento():
 </div>
 <p class="fin-contato">WhatsApp {p['whats_txt']} · <a href="{p['instagram']}" rel="noopener">@cvtoficial</a></p>
 </div>
-{selo_parceiro()}
+{selo_parceiro(r)}
 </div>
 </div>
 </section>"""
@@ -908,7 +909,7 @@ def pagina_inicial(imoveis, tem_exemplo, deps=(), hero=None):
 {secao_vender(r)}
 {secao_depoimentos(deps)}
 {secao_simulador(r)}
-{secao_financiamento()}
+{secao_financiamento(r)}
 {secao_sobre(r)}"""
     ld = {
         "@context": "https://schema.org",
@@ -1128,7 +1129,7 @@ def pagina_imovel(i, tem_exemplo):
                         f'<a class="btn btn-azul" data-dossie data-codigo="{i["codigo"]}" href="{r}{E(i["dossie"])}" target="_blank" rel="noopener">{ICONE_DOSSIE} Baixar o dossiê (PDF)</a></section>')
     aviso_fin = ""
     if i.get("financiamento") is not False and (i["documento"] == "escriturado" or "financ" in (i.get("descricao") or "").lower() and "não aceita financ" not in (i.get("descricao") or "").lower()):
-        aviso_fin = (f'<p class="aviso-fin">Financiamento facilitado com a <strong>{PARCEIRO["nome"]}</strong>, parceira. '
+        aviso_fin = (f'<p class="aviso-fin"><img src="{r}static/img/cvt-logo.png" alt="" width="110" height="40" loading="lazy">Financiamento facilitado com a <strong>{PARCEIRO["nome"]}</strong>, parceira. '
                      f'<a href="{PARCEIRO["whats"]}" rel="noopener">Simular no WhatsApp</a></p>')
     mapa_q = quote(i.get("mapa") or local(reg))
     g = DOC_GUIA.get(i["documento"])
