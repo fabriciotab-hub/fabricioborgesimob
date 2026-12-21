@@ -20,7 +20,7 @@
    "vagas": 2,
    "condominio": null,
    "iptu_ano": null,
-   "documento": null,
+   "documento": "consulta",
    "financiamento": false,
    "endereco": "Arniqueiras, conjunto 04, condomínio de alto padrão, perto da Smart Fit e da saída para o Park Way",
    "capa": {
