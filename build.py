@@ -1048,8 +1048,7 @@ def pagina_regiao(slug, imoveis, tem_exemplo):
 <nav class="trilha" aria-label="Caminho" style="padding-top:0"><a href="/">Início</a><span aria-hidden="true">/</span><span>{E(reg['nome'])}</span></nav>
 <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:28px;max-width:820px">
 <h1 style="font-size:clamp(28px,4vw,38px)">{E(reg.get("h1", "Imóveis à venda em " + reg["nome"]))}</h1>
-<p style="color:var(--texto-2);font-size:18px;line-height:1.6">{E(reg['texto'])}</p>
-{f'<p style="font-size:16px"><a href="{r}{reg["link_extra"][0]}">{E(reg["link_extra"][1])}</a></p>' if reg.get("link_extra") else ""}
+<p style="color:var(--texto-2);font-size:18px;line-height:1.6">{E(reg['texto'])}</p>{f'<p style="font-size:16px"><a href="{r}{reg["link_extra"][0]}">{E(reg["link_extra"][1])}</a></p>' if reg.get("link_extra") else ""}
 {acoes}
 </div>
 {lista_com_filtros(r, doms, slug) if doms else form_avise(reg)}
