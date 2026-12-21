@@ -7,6 +7,72 @@
  },
  "imoveis": [
   {
+   "codigo": "AR-0105",
+   "tipo": "Casa",
+   "regiao": "arniqueira",
+   "titulo": "Casa moderna com 3 suítes e lazer completo em condomínio de alto padrão",
+   "titulo_seo": "Casa com 3 suítes e lazer completo à venda em Arniqueira, DF · R$ 1.200.000",
+   "preco": 1200000,
+   "area": 200,
+   "lote": 270,
+   "quartos": 3,
+   "suites": 3,
+   "vagas": 2,
+   "condominio": null,
+   "iptu_ano": null,
+   "documento": null,
+   "financiamento": false,
+   "endereco": "Arniqueiras, conjunto 04, condomínio de alto padrão, perto da Smart Fit e da saída para o Park Way",
+   "capa": {
+    "foto": "fotos/AR-0105/fundo-capa.jpg",
+    "local": "Arniqueira",
+    "foco": "50% 45%",
+    "esquerda": [
+     "3 suítes"
+    ],
+    "direita": [
+     "Lazer completo"
+    ]
+   },
+   "descricao": "Casa moderna em localização privilegiada e condomínio de alto padrão na Arniqueiras, conjunto 04, bem próximo da Smart Fit e da entrada/saída principal para o Park Way. Sala de estar, jantar e cozinha integradas em conceito aberto, com pé-direito duplo que traz amplitude e iluminação natural. Cozinha moderna e funcional. São 3 suítes, sendo 2 com closet. Área de lazer independente com churrasqueira a carvão e piscina revestida em cerâmica. Garagem ampla para 2 veículos. Arquitetura contemporânea, excelente acabamento e uma planta pensada para oferecer conforto e qualidade de vida. São 200 m² construídos em terreno de 270 m². Não aceita financiamento.",
+   "itens": [
+    "Condomínio de alto padrão",
+    "Perto da Smart Fit e da saída para o Park Way",
+    "200 m² construídos em terreno de 270 m²",
+    "3 suítes (2 com closet)",
+    "Sala de estar, jantar e cozinha integradas",
+    "Pé-direito duplo",
+    "Cozinha moderna e funcional",
+    "Área de lazer independente",
+    "Churrasqueira a carvão",
+    "Piscina revestida em cerâmica",
+    "Garagem para 2 carros",
+    "Arquitetura contemporânea",
+    "Não aceita financiamento"
+   ],
+   "destaque": true,
+   "fotos": [
+    "fotos/AR-0105/01.jpg",
+    "fotos/AR-0105/02.jpg",
+    "fotos/AR-0105/03.jpg",
+    "fotos/AR-0105/04.jpg",
+    "fotos/AR-0105/05.jpg",
+    "fotos/AR-0105/06.jpg",
+    "fotos/AR-0105/07.jpg",
+    "fotos/AR-0105/08.jpg",
+    "fotos/AR-0105/09.jpg",
+    "fotos/AR-0105/10.jpg",
+    "fotos/AR-0105/11.jpg",
+    "fotos/AR-0105/12.jpg",
+    "fotos/AR-0105/13.jpg",
+    "fotos/AR-0105/14.jpg",
+    "fotos/AR-0105/15.jpg",
+    "fotos/AR-0105/16.jpg",
+    "fotos/AR-0105/17.jpg",
+    "fotos/AR-0105/18.jpg"
+   ]
+  },
+  {
    "codigo": "AR-0104",
    "dossie": "dossies/AR-0104.pdf",
    "dossie_paginas": 15,
