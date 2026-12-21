@@ -67,6 +67,7 @@ REGIOES = {
         "nome": "Arniqueira",
         "curto": "Lotes e casas em uma região em crescimento, ao lado de Águas Claras.",
         "texto": "Arniqueira é a região administrativa mais nova do DF e cresce ao lado de Águas Claras. Tem lotes e casas novas com bom custo, e boa parte dos imóveis está em processo de regularização.",
+        "link_extra": ("regioes/arniqueira/casas-a-venda.html", "Procura casa? Veja as casas à venda em Arniqueira →"),
     },
     "aguas-claras": {
         "busca": "Apartamentos à venda em Águas Claras, DF",
@@ -1047,7 +1048,7 @@ def pagina_regiao(slug, imoveis, tem_exemplo):
 <nav class="trilha" aria-label="Caminho" style="padding-top:0"><a href="/">Início</a><span aria-hidden="true">/</span><span>{E(reg['nome'])}</span></nav>
 <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:28px;max-width:820px">
 <h1 style="font-size:clamp(28px,4vw,38px)">{E(reg.get("h1", "Imóveis à venda em " + reg["nome"]))}</h1>
-<p style="color:var(--texto-2);font-size:18px;line-height:1.6">{E(reg['texto'])}</p>
+<p style="color:var(--texto-2);font-size:18px;line-height:1.6">{E(reg['texto'])}</p>{f'<p style="font-size:16px"><a href="{r}{reg["link_extra"][0]}">{E(reg["link_extra"][1])}</a></p>' if reg.get("link_extra") else ""}
 {acoes}
 </div>
 {lista_com_filtros(r, doms, slug) if doms else form_avise(reg)}
@@ -1055,6 +1056,117 @@ def pagina_regiao(slug, imoveis, tem_exemplo):
     head = ld_script(trilha_ld([("Início", ""), (reg["nome"], f"regioes/{slug}.html")]))
     desc = f"{reg['busca']}. {reg['curto']} Corretor {MARCA}, {CRECI}."
     return layout(r, f"{reg['busca']} · {MARCA}", desc, corpo, "regioes", f"regioes/{slug}.html", tem_exemplo, head)
+
+
+# Página de busca "Casa à venda em Arniqueira" (texto aprovado pelo Fabricio em 21/12/2026).
+# Os textos de cada casa são fixos; preço, foto e link vêm do imoveis.json pelo código.
+CASAS_ARNIQUEIRA = {
+    "destaque": ("AR-0104", "Casa 4 suítes em Arniqueira", "R$ 1.380.000",
+                 "Piscina aquecida, pé-direito duplo, terraço panorâmico e garagem para 3 carros. Cessão de direitos, sem financiamento bancário. Proprietário estuda permuta por apartamento em Águas Claras."),
+    "outras": [
+        ("AR-0103", "Sobrado 4 suítes na Vereda da Cruz", "R$ 1.080.000",
+         "Condomínio fechado exclusivo, piscina com deck, churrasqueira, lote de 160 m². Cessão de direitos, analisa permuta."),
+        ("AR-0101", "Casa contemporânea 3 suítes na entrada da Arniqueira", "R$ 1.200.000",
+         "Ao lado da Smart Fit, piscina, churrasqueira, marcenaria completa, lote de 265 m². Cessão de direitos, sem financiamento, estuda permuta."),
+        ("AR-0102", "Casa de alto padrão 4 suítes", "R$ 2.500.000",
+         "Lote de 625 m², 380 m² construídos, piscina aquecida, espaço gourmet, garagem para 4 carros. Cessão de direitos, sem financiamento, analisa permuta."),
+    ],
+}
+
+CSS_CASAS_ARNIQUEIRA = """<style>
+.casas-arn .intro { display: flex; flex-direction: column; gap: 14px; max-width: 820px; margin-bottom: 36px; }
+.casas-arn .intro p { color: var(--texto-2); font-size: 18px; line-height: 1.65; margin: 0; }
+.casas-arn h2 { font-size: clamp(24px, 3.2vw, 30px); color: var(--azul); }
+.casas-arn .bloco { margin-top: 48px; display: flex; flex-direction: column; gap: 20px; }
+.casa-destaque { display: grid; grid-template-columns: 1.25fr 1fr; border: 1px solid var(--borda); border-radius: 8px; overflow: hidden; background: #fff; }
+.casa-destaque-foto { position: relative; min-height: 320px; background: var(--foto); }
+.casa-destaque-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.casa-destaque-texto { padding: 32px; display: flex; flex-direction: column; gap: 14px; justify-content: center; }
+.casa-destaque-texto h3 { font-size: clamp(22px, 2.8vw, 28px); color: var(--azul); }
+.casa-destaque-texto p, .card-desc { color: var(--texto-2); line-height: 1.6; margin: 0; }
+.casa-destaque-texto .preco { font-size: 26px; }
+.card-desc { font-size: 15px; }
+.casas-arn .ver { font-weight: 600; color: var(--azul); margin-top: auto; padding-top: 8px; }
+.casas-arn .texto-curto { max-width: 820px; color: var(--texto-2); font-size: 17px; line-height: 1.7; margin: 0; }
+@media (max-width: 800px) { .casa-destaque { grid-template-columns: 1fr; } .casa-destaque-foto { min-height: 0; aspect-ratio: 16 / 10; } .casa-destaque-texto { padding: 24px 20px; } }
+</style>"""
+
+
+def pagina_casas_arniqueira(imoveis, tem_exemplo):
+    r = "../../"
+    caminho = "regioes/arniqueira/casas-a-venda.html"
+    por_codigo = {i["codigo"]: i for i in imoveis}
+    cod, nome, valor, texto = CASAS_ARNIQUEIRA["destaque"]
+    d = por_codigo[cod]
+    destaque = f"""<div class="casa-destaque">
+<a class="casa-destaque-foto" href="{r}imoveis/{cod}.html" tabindex="-1" aria-hidden="true"><img src="{r}{E(reduzida(d['fotos'][0], 900))}" alt="{E(d['titulo'])}" fetchpriority="high" decoding="async"{foco(d)}></a>
+<div class="casa-destaque-texto">
+<span class="sobretitulo">Destaque em exclusividade</span>
+<h3>{E(nome)}</h3>
+<span class="preco">{E(valor)}</span>
+<p>{E(texto)}</p>
+<div><a class="btn btn-azul" href="{r}imoveis/{cod}.html">Ver a casa →</a></div>
+<span class="codigo">Código {cod}</span>
+</div>
+</div>"""
+    cards = []
+    for cod, nome, valor, texto in CASAS_ARNIQUEIRA["outras"]:
+        i = por_codigo[cod]
+        fundo = cor_media(reduzida(i["fotos"][0], 720))
+        cards.append(f"""<a class="card" href="{r}imoveis/{cod}.html">
+<div class="card-foto" style="background:{fundo}">{foto_capa(i, r)}</div>
+<div class="card-corpo">
+<span class="preco">{E(valor)}</span>
+<span class="card-titulo">{E(nome)}</span>
+<p class="card-desc">{E(texto)}</p>
+<span class="ver">Ver a casa →</span>
+<span class="codigo">Código {cod}</span>
+</div>
+</a>""")
+    corpo = f"""<div class="busca-pagina casas-arn"><div class="wrap">
+<nav class="trilha" aria-label="Caminho" style="padding-top:0"><a href="/">Início</a><span aria-hidden="true">/</span><a href="{r}regioes/arniqueira.html">Arniqueira</a><span aria-hidden="true">/</span><span>Casas à venda</span></nav>
+<div class="intro">
+<h1 style="font-size:clamp(28px,4vw,38px)">Casa à venda em Arniqueira</h1>
+<p>Arniqueira é hoje um dos endereços mais procurados por quem quer casa em condomínio fechado no Distrito Federal sem abrir mão de espaço, segurança e qualidade de vida — a poucos minutos de Águas Claras e do Park Way.</p>
+<p>Aqui você encontra as casas que eu, Fabrício Borges (CRECI-DF 27547), acompanho pessoalmente na região. Trabalho com preço e condições na frente: se a casa é por cessão de direitos, se não aceita financiamento, se o proprietário estuda permuta — você sabe antes de agendar a visita. Seu tempo é valioso, o meu também.</p>
+</div>
+{destaque}
+<section class="bloco">
+<h2>Outras casas em Arniqueira</h2>
+<div class="grade">{"".join(cards)}</div>
+</section>
+<section class="bloco">
+<h2>Como é comprar em Arniqueira</h2>
+<p class="texto-curto">Grande parte das casas da região é negociada por cessão de direitos, e isso muda a forma de comprar: não há financiamento bancário, a compra é com recursos próprios, permuta ou combinação dos dois.</p>
+<div><a class="btn btn-contorno" href="{r}guias/cessao-de-direitos.html">Entenda como funciona a cessão de direitos →</a></div>
+</section>
+<section class="bloco">
+<h2>Parte baixa, SHA 4 e SHA 5</h2>
+<p class="texto-curto">Cada conjunto tem seu perfil de lote, padrão construtivo e faixa de preço. Na visita, eu te mostro o que cada um entrega de verdade — e o que o anúncio não conta.</p>
+<p class="texto-curto">Quer ver todos os imóveis da região, inclusive lotes? <a href="{r}regioes/arniqueira.html">Imóveis à venda em Arniqueira</a>.</p>
+</section>
+<section class="bloco">
+<div class="caixa caixa-areia">
+<h2>Quer vender sua casa em Arniqueira?</h2>
+<p style="color:var(--texto-2);margin:0">Faço avaliação gratuita e sem compromisso, com base nas vendas reais da região.</p>
+<div class="fin-botoes"><a class="btn btn-azul" data-origem="casas-arniqueira-vender" href="{wa('Olá Fabrício, quero uma avaliação da minha casa em Arniqueira.')}">{ICONE_WHATS.format(s=18)} Avaliar minha casa no WhatsApp</a></div>
+</div>
+</section>
+</div></div>"""
+    itens = []
+    for n, (cod, nome, valor, _) in enumerate([CASAS_ARNIQUEIRA["destaque"]] + CASAS_ARNIQUEIRA["outras"]):
+        i = por_codigo[cod]
+        url = f"{DOMINIO}/imoveis/{cod}.html"
+        itens.append({"@type": "ListItem", "position": n + 1, "url": url, "item": {
+            "@type": "RealEstateListing", "name": nome, "url": url,
+            "image": f"{DOMINIO}/{i['fotos'][0]}",
+            "offers": {"@type": "Offer", "price": i["preco"], "priceCurrency": "BRL", "availability": "https://schema.org/InStock", "url": url},
+        }})
+    lista_ld = {"@context": "https://schema.org", "@type": "ItemList", "name": "Casas à venda em Arniqueira", "numberOfItems": len(itens), "itemListElement": itens}
+    head = CSS_CASAS_ARNIQUEIRA + "\n" + ld_script(lista_ld, trilha_ld([("Início", ""), ("Arniqueira", "regioes/arniqueira.html"), ("Casas à venda", caminho)]))
+    desc = "Casas de alto padrão à venda em Arniqueira (SHA 4, SHA 5 e parte baixa). Preço e condições na frente, sem surpresa. Atendimento direto com Fabrício Borges, CRECI-DF 27547."
+    return layout(r, "Casa à venda em Arniqueira, Brasília DF | Fabrício Borges Imóveis", desc, corpo, "regioes", caminho, tem_exemplo, head,
+                  d["fotos"][0], whats_msg="Olá Fabrício, vim pela página de casas em Arniqueira e quero saber mais.")
 
 
 def pagina_imovel(i, tem_exemplo):
@@ -1431,6 +1543,8 @@ def main():
     }
     for slug in REGIOES:
         paginas[f"regioes/{slug}.html"] = pagina_regiao(slug, imoveis, tem_exemplo)
+    (SAIDA / "regioes/arniqueira").mkdir()
+    paginas["regioes/arniqueira/casas-a-venda.html"] = pagina_casas_arniqueira(imoveis, tem_exemplo)
     for slug in GUIAS:
         paginas[f"guias/{slug}.html"] = pagina_guia(slug, tem_exemplo)
     for i in imoveis:
